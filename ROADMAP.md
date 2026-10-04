@@ -2,6 +2,8 @@
 
 O Lumina preserva quatro inegociáveis em toda entrega: fontes permanecem somente leitura; nenhuma proteção é declarada sem verificação; todo trabalho longo é retomável e observável; a galeria continua responsiva durante processamento.
 
+Status consolidado de acordos, auditoria inicial do código e preparação da próxima entrega: [PRODUCT-STATUS-0.30.md](PRODUCT-STATUS-0.30.md). Os planos históricos abaixo registram o escopo de cada época; não significam que toda feature permanece priorizada ou que homologação foi aceita.
+
 ## Concluído — 0.18.5: estabilidade em catálogo real
 
 - Pipeline de metadados limitado por lotes, backpressure de previews e decodificação isolada.
@@ -87,7 +89,7 @@ A automação e o smoke curto foram aprovados, porém a homologação prolongada
 
 Escopo, ordem e gates estão em `NFR-0.22.2-RESILIENCE.md`, `ARCHITECTURE-AUDIT-0.22.2.md`, `REMEDIATION-0.22.2.md` e `TRACEABILITY-0.22.2.md`.
 
-## Em homologação — 0.23: produtividade e produção assistida
+## Plano registrado à época — 0.23: produtividade e produção assistida
 
 - Revisão tipográfica integral: adotar uma família moderna e legível, com fallback local previsível, pesos consistentes e renderização uniforme no Windows/WebView2.
 - Consolidar tokens tipográficos para títulos, seções, cards, metadados, pills, botões e textos auxiliares, eliminando tamanhos e estilos isolados.
@@ -100,7 +102,7 @@ Escopo, ordem e gates estão em `NFR-0.22.2-RESILIENCE.md`, `ARCHITECTURE-AUDIT-
 - Políticas de bateria e agendamento por janela de uso.
 - Mapa privado opcional e pacotes geográficos regionais atualizáveis.
 
-## Em homologação — 0.25: experiência da galeria
+## Plano registrado à época — 0.25: experiência da galeria
 
 - Visualizador refeito sobre transformação geométrica testada, responsivo ao painel, tela cheia e DPI.
 - Inspetor integrado redimensionável e preferência persistente.
@@ -203,7 +205,7 @@ Feedback de 29/09/2026: a busca não funciona no dispositivo de homologação e 
 
 Escopo: [RELEASE-0.29-BETA.md](RELEASE-0.29-BETA.md). Arquitetura: [ARCHITECTURE-0.29.md](ARCHITECTURE-0.29.md). Homologação: [VALIDATION-0.29-BETA.md](VALIDATION-0.29-BETA.md).
 
-## Candidata — 0.29.1-beta.1: busca estável e revisão do frontend
+## Homologada pelo usuário — 0.29.1-beta.1: busca estável e revisão do frontend
 
 - Corrigir colisão de CSS do carregamento, respostas fora de ordem, cursores e contagem da paginação.
 - Validar botão/Enter, filtros, visões salvas, estado vazio, grade/lista e inspetor sem quebrar a tela.
@@ -211,6 +213,8 @@ Escopo: [RELEASE-0.29-BETA.md](RELEASE-0.29-BETA.md). Arquitetura: [ARCHITECTURE
 - Separar fila de execução em Atividades, atualizar manualmente e evitar alegações de travamento baseadas só no horário.
 - Manter fontes, importação, proteção e catálogo sem alteração de contrato ou migração.
 - Publicar instaladores com evidências de testes; manter a main na baseline até homologação.
+
+Homologação registrada em 04/10/2026: usuário aprovou a busca no frontend e backend; Atividades e Duplicatas também parecem boas. Correções da 0.29.1 marcadas como aceitas. Isso não aprova automaticamente comparações avançadas de insights que ainda não foram entregues.
 
 Escopo: [release](RELEASE-0.29.1-BETA.md). Achados: [review](FRONTEND-REVIEW-0.29.1.md). Aceite: [roteiro](VALIDATION-0.29.1-BETA.md).
 
