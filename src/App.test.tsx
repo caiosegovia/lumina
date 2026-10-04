@@ -190,6 +190,45 @@ describe("fluxo principal do aplicativo", () => {
     await waitFor(()=>expect(generate).toHaveBeenLastCalledWith({mode:"full",year:2025,month:undefined}));
     expect(await screen.findByText("Resultado em cache")).toBeInTheDocument();expect(screen.getByText("confiança alta")).toBeInTheDocument();
   });
+  it("compara dois anos no mesmo mês sob demanda e explica que a diferença é B menos A",async()=>{
+    const user=userEvent.setup();
+    vi.spyOn(api,"getLibrary").mockResolvedValue({id:"lib",name:"Teste",masterPath:"D:\\Lumina",backupPath:"G:\\Backup",createdAt:new Date().toISOString()});
+    vi.spyOn(api,"recoverableJobs").mockResolvedValue([]);
+    const dashboard={...emptyDashboard(),years:[{key:"2025",items:80,bytes:800},{key:"2026",items:100,bytes:1000}]};
+    vi.spyOn(api,"dashboard").mockResolvedValue(dashboard);vi.spyOn(api,"refreshDashboard").mockResolvedValue(dashboard);
+    const generate=vi.spyOn(api,"generateInsights").mockImplementation(async request=>{
+      const current=request.year===2026;
+      return {scopeKey:String(request.year)+"-"+String(request.month).padStart(2,"0"),mode:request.mode,sampledItems:50,totalItems:current?100:80,coveragePercent:50,generatedAt:new Date().toISOString(),durationMs:12,cached:false,cards:[
+        {kind:"composition",title:"Composição",detail:current?"40 fotos e 10 vídeos":"30 fotos e 20 vídeos",value:50,action:"library",confidence:"indicativa"},
+        {kind:"protection",title:"Proteção pendente",detail:"itens sem réplica verificada",value:current?10:20,action:"protection",confidence:"indicativa"},
+        {kind:"review",title:"Curadoria pendente",detail:"itens marcados",value:current?5:2,action:"review",confidence:"indicativa"},
+        {kind:"location",title:"Cobertura geográfica",detail:"itens com GPS",value:current?25:15,action:"discover",confidence:"indicativa"},
+        {kind:"equipment",title:"Equipamento predominante",detail:current?"Canon":"DJI",value:current?20:16,action:"library",confidence:"indicativa"},
+      ]};
+    });
+    render(<App/>);await screen.findByText("INSIGHTS SOB SEU CONTROLE");
+    await user.selectOptions(screen.getByLabelText("Ano dos insights"),"2026");
+    await user.selectOptions(screen.getByLabelText("Mês dos insights"),"1");
+    await user.selectOptions(screen.getByLabelText("Ano para comparar"),"2025");
+    await user.click(screen.getByRole("button",{name:"Comparar períodos"}));
+    await waitFor(()=>expect(generate).toHaveBeenCalledTimes(2));
+    expect(generate.mock.calls.map(([request])=>request)).toEqual([
+      {mode:"sample",year:2026,month:1},
+      {mode:"sample",year:2025,month:1},
+    ]);
+    expect(await screen.findByRole("heading",{name:"janeiro de 2026 × janeiro de 2025"})).toBeInTheDocument();
+    expect(screen.getByText("Diferença B − A: +20,0 p.p.")).toBeInTheDocument();
+    expect(screen.getByText("Diferença B − A: -20 itens")).toBeInTheDocument();
+    expect(screen.getByText("Canon")).toBeInTheDocument();expect(screen.getByText("DJI")).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText("Precisão da comparação"),"full");
+    await user.click(screen.getByRole("button",{name:"Comparar períodos"}));
+    await waitFor(()=>expect(generate).toHaveBeenCalledTimes(4));
+    expect(generate.mock.calls.slice(2).map(([request])=>request)).toEqual([
+      {mode:"full",year:2026,month:1},
+      {mode:"full",year:2025,month:1},
+    ]);
+    expect(await screen.findByText("Completa · cobertura 50.0% / 50.0%")).toBeInTheDocument();
+  });
   it("alterna e persiste os temas claro, escuro e do Windows", async()=>{
     const user=userEvent.setup();
     vi.spyOn(api,"getLibrary").mockResolvedValue({id:"lib",name:"Teste",masterPath:"D:\\Lumina",backupPath:"G:\\Backup",createdAt:new Date().toISOString()});
@@ -200,9 +239,11 @@ describe("fluxo principal do aplicativo", () => {
     await user.click(screen.getByRole("button",{name:"Usar tema escuro"}));
     expect(document.documentElement).toHaveAttribute("data-theme","dark");
     expect(localStorage.getItem("lumina-theme")).toBe("dark");
+    expect(screen.getByRole("button",{name:"Usar tema escuro"})).toHaveAttribute("aria-pressed","true");
     await user.click(screen.getByRole("button",{name:"Usar tema claro"}));
     expect(document.documentElement).toHaveAttribute("data-theme","light");
     await user.click(screen.getByRole("button",{name:"Seguir tema do Windows"}));
     expect(localStorage.getItem("lumina-theme")).toBe("system");
+    expect(screen.getByRole("button",{name:"Seguir tema do Windows"})).toHaveAttribute("aria-pressed","true");
   });
 });

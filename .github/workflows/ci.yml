@@ -39,7 +39,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: frontend-review
-          path: artifacts/0.29.1/frontend
+          path: artifacts/0.30/frontend
           if-no-files-found: ignore
       - name: Audit frontend dependencies
         run: npm audit --audit-level=moderate

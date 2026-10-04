@@ -218,6 +218,16 @@ Homologação registrada em 04/10/2026: usuário aprovou a busca no frontend e b
 
 Escopo: [release](RELEASE-0.29.1-BETA.md). Achados: [review](FRONTEND-REVIEW-0.29.1.md). Aceite: [roteiro](VALIDATION-0.29.1-BETA.md).
 
+## Em desenvolvimento — 0.30.0-beta.1: Insights comparáveis e revisão visual completa
+
+- Comparar dois anos ou o mesmo mês entre anos, com escolha explícita entre amostra e análise completa e apresentação neutra de diferenças.
+- Revisar as nove seções do app quanto a consistência de componentes, hierarquia, espaçamento, legibilidade, contraste e teclado, preservando a identidade verde/oliva e a fonte Inter.
+- Corrigir pares de texto/superfície em todos os estados de botão, formulário, pill, alerta, seleção, hover e foco.
+- Manter a escolha claro/escuro/sistema e acompanhar mudanças do tema do sistema em tempo real; respeitar `forced-colors` e preferência por movimento reduzido.
+- Ampliar os testes para incluir contraste de texto dos botões, larguras estreitas, escalas de tela e todas as seções; conservar as jornadas homologadas de busca, Atividades e Duplicatas como regressão obrigatória.
+
+Critérios detalhados e evidências do review: [FRONTEND-REVIEW-0.30.md](FRONTEND-REVIEW-0.30.md) e [PRODUCT-STATUS-0.30.md](PRODUCT-STATUS-0.30.md). A branch desta entrega é `feat/0.30-insights-visual-review`; nenhuma tag de release é criada até os gates e o pacote instalável passarem.
+
 ## Depois — 1.0: prontidão de produção
 
 - Telemetria local longitudinal de SLOs, migração e recuperação validadas em múltiplos dispositivos.

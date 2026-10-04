@@ -17,6 +17,10 @@ Este documento reconcilia promessas antigas com os artefatos e relatos disponív
 
 Validação: 64 testes frontend aprovados; 150 testes Rust aprovados e 2 ignorados; formatação, Clippy, build, auditoria, CI e instaladores aprovados. O usuário aprovou a correção da busca frontend/backend e considerou boas as jornadas de Atividades e Duplicatas. O desktop smoke usa cinco arquivos sintéticos; não confundir essa evidência automatizada com o tamanho do catálogo pessoal.
 
+## Estado técnico da 0.30 em desenvolvimento
+
+Branch `feat/0.30-insights-visual-review`, commitada e publicada como pre-release `v0.30.0-beta.1` no GitHub. A matriz frontend atual, os testes comparativos de insights, build, formatação, Clippy, auditoria (`0` vulnerabilidades) e 150 testes Rust passam; dois testes Rust seguem ignorados por dependerem de fixture RAW local/benchmark específico. Os instaladores NSIS e MSI 0.30.0-1 foram gerados no workspace e anexados à release, mas estão sem assinatura Authenticode. Nenhuma instalação real foi feita: revisar o Windows de alto contraste e homologar no dispositivo/catálogo oficial continuam pendentes.
+
 ## Acordos anteriores: status que precisa permanecer visível
 
 | Acordo ou necessidade | O que os registros posteriores mostram | Próxima classificação |
@@ -33,11 +37,25 @@ Validação: 64 testes frontend aprovados; 150 testes Rust aprovados e 2 ignorad
 | Revisão visual de fonte, legibilidade, tags e Descobrir | 0.28 registra Inter, temas, contraste, criação/aplicação de tags e simplificação de Descobrir | Implementado segundo release; aceite visual histórico foi melhor, mas testar busca/layout da 0.29.1 separadamente |
 | Fonte, originais, datas de captura e privacidade | Invariantes repetidos em releases; smoke 0.29.1 não alterou a fonte sintética | Regressão de release coberta; preservar como gate obrigatório |
 
-## Escopo candidato para discutir como 0.30
+## Escopo aprovado em desenvolvimento — 0.30
 
-1. **Preservar Atividades e Duplicatas homologadas:** tratá-las como baseline da 0.30; reabrir trabalho apenas diante de nova evidência de job preso ou falha de entendimento.
-2. **Completar Insights, se ainda prioritário:** manter amostra e análise por ano/mês que já existem; especificar comparação de dois períodos e filtros por lugar/equipamento/tag antes de construir. Evitar análise custosa automática.
-4. **Preservar o que já foi homologado:** setup e paths, importação/proteção, fontes imutáveis, data de captura, Explorer, preview, temas, tags e lugares. Regressão é requisito, não uma feature adicional.
+1. **Comparação de insights sob demanda:** comparar dois anos ou o mesmo mês em anos diferentes, em modo amostral ou completo. Apresentar cobertura e diferença numérica sem rotular aumento como "melhoria"; incluir composição, proteção, revisão, geolocalização e equipamento quando disponíveis. Não iniciar análise automaticamente nem tocar nos originais.
+2. **Revisão integral do frontend:** avaliar as nove seções, componentes, cores, tipografia, espaçamento, hierarquia, estados de interação, legibilidade, foco por teclado, formulários, painéis e modais. Preservar a identidade verde/oliva, a família Inter e o modelo funcional do Lumina; corrigir causas sistêmicas de estilos branco-sobre-branco.
+3. **Temas resilientes:** claro, escuro e seguir o sistema; reação em tempo real a mudanças do tema do Windows; controles nativos coerentes; respeitar `forced-colors`/alto contraste e movimento reduzido.
+4. **Responsividade de ponta a ponta:** testar todas as seções e jornadas em janelas desktop, DPI/escala elevada e larguras estreitas; corrigir overflow, conteúdo comprimido, controles inalcançáveis e diálogos que excedem a área útil.
+5. **Preservar as jornadas aceitas em 0.29.1:** busca, Atividades e Duplicatas são baseline homologada; setup, paths, importação/proteção, fontes somente leitura, datas, Explorer, preview, tags e lugares são gates de regressão, não retrabalho planejado.
+
+O comparativo de Insights será limitado ao contrato atual de catálogo e aos indicadores que a análise já calcula. Filtros por lugar/equipamento/tag, mapa, bateria, telemetria entre dispositivos, reconhecimento facial e verificador independente ficam fora desta versão até especificação e priorização explícitas.
+
+## Achados iniciais do review frontend 0.30
+
+- A base Inter, a paleta e a preferência de tema já existem, mas os CSS legados ainda definem botões/campos com superfícies brancas fixas; no tema escuro, texto herdado claro pode acabar branco sobre branco.
+- Cores de ação `var(--green)` com texto branco não são portáveis ao tema escuro, onde o verde de marca é claro. Precisam de par semântico `--on-accent`.
+- O smoke anterior cobre 667–1400 px e screenshots, mas não mede contraste, não simula troca do tema do sistema em runtime, não verifica `forced-colors` nem tamanhos menores.
+- A primeira medição funcional encontrou contraste 3,87:1 em nomes de arquivos nos botões de miniatura da seção Descobrir; a regra foi corrigida para usar o token de texto principal e passa pelo novo teste.
+- Há estilos concentrados em folhas CSS históricas e vários `!important`. O pacote adota uma camada final de correção rastreável; a consolidação/migração progressiva das folhas segue sem uma reescrita que arrisque as jornadas homologadas.
+
+Evidência detalhada, decisões visuais e matriz de validação: [FRONTEND-REVIEW-0.30.md](FRONTEND-REVIEW-0.30.md).
 
 Mapa offline, agendamento por bateria e telemetria entre dispositivos ficam em “não priorizado” até reconfirmação. Reconhecimento facial e verificador independente permanecem explicitamente fora do escopo.
 

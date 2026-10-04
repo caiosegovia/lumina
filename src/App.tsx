@@ -222,9 +222,9 @@ export default function App() {
           <h1>{nav.find((n) => n.id === view)?.label}</h1>
           <div className="top-actions">
             <div className="theme-switcher" role="group" aria-label="Tema da interface">
-              <button className={theme === "light" ? "active" : ""} onClick={() => setTheme("light")} aria-label="Usar tema claro" title="Tema claro"><Sun /></button>
-              <button className={theme === "system" ? "active" : ""} onClick={() => setTheme("system")} aria-label="Seguir tema do Windows" title="Seguir Windows"><Monitor /></button>
-              <button className={theme === "dark" ? "active" : ""} onClick={() => setTheme("dark")} aria-label="Usar tema escuro" title="Tema escuro"><Moon /></button>
+              <button className={theme === "light" ? "active" : ""} aria-pressed={theme === "light"} onClick={() => setTheme("light")} aria-label="Usar tema claro" title="Tema claro"><Sun /></button>
+              <button className={theme === "system" ? "active" : ""} aria-pressed={theme === "system"} onClick={() => setTheme("system")} aria-label="Seguir tema do Windows" title="Seguir Windows"><Monitor /></button>
+              <button className={theme === "dark" ? "active" : ""} aria-pressed={theme === "dark"} onClick={() => setTheme("dark")} aria-label="Usar tema escuro" title="Tema escuro"><Moon /></button>
             </div>
             <i className="status-dot" />
             Biblioteca saudável
@@ -498,7 +498,26 @@ const monthRange = (key: string) => {
 function Dashboard({ onImport,navigate }: { onImport: () => void;navigate:(view:View)=>void }) {
   const [s, setS] = useState<DashboardStats>(),[updating,setUpdating]=useState(false),[refreshError,setRefreshError]=useState(""),[inventoryMessage,setInventoryMessage]=useState("");
   const [insightYear,setInsightYear]=useState(""),[insightMonth,setInsightMonth]=useState(""),[insightReport,setInsightReport]=useState<InsightReport>(),[insightBusy,setInsightBusy]=useState(false),[insightError,setInsightError]=useState("");
-  const runInsights=(mode:"sample"|"full")=>{setInsightBusy(true);setInsightError("");api.generateInsights({mode,year:insightYear?Number(insightYear):undefined,month:insightMonth?Number(insightMonth):undefined}).then(setInsightReport).catch(error=>{if(!String(error).includes("INSIGHT_CANCELED"))setInsightError(String(error))}).finally(()=>setInsightBusy(false))};
+  const [compareYear,setCompareYear]=useState(""),[compareMode,setCompareMode]=useState<"sample"|"full">("sample"),[insightComparison,setInsightComparison]=useState<{first:InsightReport;second:InsightReport}>();
+  const insightCancelRequested=useRef(false);
+  const runInsights=async(mode:"sample"|"full")=>{
+    insightCancelRequested.current=false;setInsightBusy(true);setInsightError("");setInsightComparison(undefined);
+    try{const report=await api.generateInsights({mode,year:insightYear?Number(insightYear):undefined,month:insightMonth?Number(insightMonth):undefined});setInsightReport(report)}
+    catch(error){if(!String(error).includes("INSIGHT_CANCELED"))setInsightError(String(error))}
+    finally{setInsightBusy(false)}
+  };
+  const compareInsights=async()=>{
+    if(!insightYear||!compareYear||insightYear===compareYear)return;
+    insightCancelRequested.current=false;setInsightBusy(true);setInsightError("");setInsightComparison(undefined);
+    try{
+      const common={mode:compareMode,month:insightMonth?Number(insightMonth):undefined};
+      const first=await api.generateInsights({...common,year:Number(insightYear)});
+      if(insightCancelRequested.current)throw new Error("INSIGHT_CANCELED");
+      const second=await api.generateInsights({...common,year:Number(compareYear)});
+      setInsightComparison({first,second});
+    }catch(error){if(!String(error).includes("INSIGHT_CANCELED"))setInsightError(String(error))}
+    finally{setInsightBusy(false)}
+  };
   const refresh=()=>{setUpdating(true);setRefreshError("");api.refreshDashboard().then(setS).catch(error=>setRefreshError(String(error))).finally(()=>setUpdating(false))};
   const openLibrary=(filters:Parameters<typeof openGalleryWithFilters>[0])=>{openGalleryWithFilters(filters);navigate("library")};
   useEffect(() => {
@@ -608,15 +627,22 @@ function Dashboard({ onImport,navigate }: { onImport: () => void;navigate:(view:
         <article className="panel insight-panel insight-workbench">
           <div className="insight-heading"><div><p className="eyebrow">INSIGHTS SOB SEU CONTROLE</p><h3>Analise uma amostra ou aprofunde um período</h3></div>{insightReport&&<span className={`insight-mode ${insightReport.mode}`}>{insightReport.mode==="sample"?"Amostral":"Completa"}</span>}</div>
           <div className="insight-controls">
-            <label>Ano<select aria-label="Ano dos insights" value={insightYear} onChange={event=>{setInsightYear(event.target.value);setInsightMonth("")}}><option value="">Todo o acervo</option>{s.years.map(year=><option key={year.key}>{year.key}</option>)}</select></label>
-            <label>Mês<select aria-label="Mês dos insights" disabled={!insightYear} value={insightMonth} onChange={event=>setInsightMonth(event.target.value)}><option value="">Ano completo</option>{Array.from({length:12},(_,index)=><option key={index+1} value={index+1}>{new Date(2020,index,1).toLocaleString("pt-BR",{month:"long"})}</option>)}</select></label>
+            <label>Ano<select aria-label="Ano dos insights" value={insightYear} disabled={insightBusy} onChange={event=>{const value=event.target.value;setInsightYear(value);setInsightMonth("");if(compareYear===value)setCompareYear("");setInsightReport(undefined);setInsightComparison(undefined)}}><option value="">Todo o acervo</option>{s.years.map(year=><option key={year.key}>{year.key}</option>)}</select></label>
+            <label>Mês<select aria-label="Mês dos insights" disabled={!insightYear||insightBusy} value={insightMonth} onChange={event=>{setInsightMonth(event.target.value);setInsightReport(undefined);setInsightComparison(undefined)}}><option value="">Ano completo</option>{Array.from({length:12},(_,index)=><option key={index+1} value={index+1}>{new Date(2020,index,1).toLocaleString("pt-BR",{month:"long"})}</option>)}</select></label>
             <button disabled={insightBusy} onClick={()=>runInsights("sample")}><Sparkles/> Gerar amostra</button>
             <button className="primary" disabled={insightBusy} onClick={()=>runInsights("full")}>{insightBusy?<LoaderCircle className="spin"/>:<Database/>} Análise completa</button>
-            {insightBusy&&<button onClick={()=>void api.cancelInsights()}>Cancelar</button>}
+            {insightBusy&&<button onClick={()=>{insightCancelRequested.current=true;void api.cancelInsights()}}>Cancelar</button>}
           </div>
           {insightReport&&<div className="insight-coverage"><span>{insightReport.scopeKey==="all"?"Todo o acervo":insightReport.scopeKey}</span><span>{insightReport.sampledItems.toLocaleString("pt-BR")} de {insightReport.totalItems.toLocaleString("pt-BR")} itens</span><span>{insightReport.coveragePercent.toFixed(1)}% de cobertura</span><span>{insightReport.cached?"Resultado em cache":`${insightReport.durationMs} ms`}</span></div>}
           {insightError&&<p className="dashboard-refresh-error">{insightError}</p>}
           <div className="insight-results">{insightReport?.cards.map(card=><button className={`dashboard-insight confidence-${card.confidence}`} aria-label={`${card.title}: ${card.detail}. Abrir resultado`} key={card.kind} onClick={()=>card.action==="library"?openLibrary(insightYear?insightMonth?monthRange(`${insightYear}-${insightMonth.padStart(2,"0")}`):{year:Number(insightYear)}:{}):navigate(card.action)}><span><b>{card.title}</b><small>{card.detail}</small><em>confiança {card.confidence}</em></span><strong>{card.value.toLocaleString("pt-BR")}</strong><i>Explorar <ChevronRight/></i></button>)}</div>
+          <div className="insight-compare-controls">
+            <label>Comparar {insightMonth?"o mesmo mês":"com outro ano"}<select aria-label="Ano para comparar" value={compareYear} onChange={event=>{setCompareYear(event.target.value);setInsightComparison(undefined)}} disabled={!insightYear||insightBusy}><option value="">Escolha outro ano</option>{s.years.filter(year=>year.key!==insightYear).map(year=><option key={year.key} value={year.key}>{year.key}</option>)}</select></label>
+            <label>Precisão<select aria-label="Precisão da comparação" value={compareMode} onChange={event=>setCompareMode(event.target.value as "sample"|"full")} disabled={insightBusy}><option value="sample">Amostral</option><option value="full">Completa</option></select></label>
+            <button disabled={insightBusy||!insightYear||!compareYear} onClick={()=>void compareInsights()}>{insightBusy?<LoaderCircle className="spin"/>:<RefreshCw/>} Comparar períodos</button>
+            {!insightYear&&<small>Escolha um ano acima para habilitar a comparação.</small>}
+          </div>
+          {insightComparison&&<InsightComparison first={insightComparison.first} second={insightComparison.second}/>}
         </article>
         {!!benchmarks.length && (
           <article className="panel benchmark-panel">
@@ -633,6 +659,41 @@ function Dashboard({ onImport,navigate }: { onImport: () => void;navigate:(view:
       </div>
     </>
   );
+}
+function InsightComparison({first,second}:{first:InsightReport;second:InsightReport}){
+  const period=(key:string)=>{
+    const match=key.match(/^(\d{4})(?:-(\d{2}))?$/);
+    if(!match)return key==="all"?"Todo o acervo":key;
+    if(!match[2])return match[1];
+    return `${new Date(2020,Number(match[2])-1,1).toLocaleString("pt-BR",{month:"long"})} de ${match[1]}`;
+  };
+  const cards=(report:InsightReport)=>new Map(report.cards.map(card=>[card.kind,card]));
+  const left=cards(first),right=cards(second);
+  const measures=[
+    {kind:"composition",title:"Itens no período"},
+    {kind:"protection",title:"Sem réplica verificada"},
+    {kind:"review",title:"Marcados para revisão"},
+    {kind:"location",title:"Com GPS"},
+  ];
+  const signed=(value:number,digits=0)=>`${value>0?"+":""}${value.toLocaleString("pt-BR",{minimumFractionDigits:digits,maximumFractionDigits:digits})}`;
+  return <section className="insight-comparison" aria-label="Comparação de períodos" aria-live="polite">
+    <header><div><p className="eyebrow">COMPARAÇÃO</p><h4>{period(first.scopeKey)} × {period(second.scopeKey)}</h4></div><span>{first.mode==="sample"?"Amostral":"Completa"} · cobertura {first.coveragePercent.toFixed(1)}% / {second.coveragePercent.toFixed(1)}%</span></header>
+    <p>Diferenças neutras (B − A); em modo amostral, proteção, revisão e GPS são proporções estimadas da amostra.</p>
+    <div className="insight-comparison-grid">
+      {measures.map(measure=>{
+        const a=left.get(measure.kind),b=right.get(measure.kind);
+        if(!a||!b)return null;
+        const totalA=Math.max(1,first.sampledItems),totalB=Math.max(1,second.sampledItems);
+        if(measure.kind==="composition"){
+          const delta=second.totalItems-first.totalItems;
+          return <article key={measure.kind}><b>{measure.title}</b><div><span>{period(first.scopeKey)}<strong>{first.totalItems.toLocaleString("pt-BR")}</strong><small>{a.detail}</small></span><span>{period(second.scopeKey)}<strong>{second.totalItems.toLocaleString("pt-BR")}</strong><small>{b.detail}</small></span></div><em>Diferença B − A: {signed(delta)} itens</em></article>;
+        }
+        const ratioA=a.value/totalA*100,ratioB=b.value/totalB*100;
+        return <article key={measure.kind}><b>{measure.title}</b><div><span>{period(first.scopeKey)}<strong>{a.value.toLocaleString("pt-BR")} · {ratioA.toFixed(1)}%</strong><small>de {first.sampledItems.toLocaleString("pt-BR")} analisados</small></span><span>{period(second.scopeKey)}<strong>{b.value.toLocaleString("pt-BR")} · {ratioB.toFixed(1)}%</strong><small>de {second.sampledItems.toLocaleString("pt-BR")} analisados</small></span></div><em>Diferença B − A: {signed(ratioB-ratioA,1)} p.p.</em></article>;
+      })}
+      {(left.get("equipment")||right.get("equipment"))&&<article className="insight-equipment-compare"><b>Equipamento mais frequente</b><div><span>{period(first.scopeKey)}<strong>{left.get("equipment")?.detail||"Sem dado"}</strong></span><span>{period(second.scopeKey)}<strong>{right.get("equipment")?.detail||"Sem dado"}</strong></span></div><small>Contagem por equipamento depende da cobertura da análise.</small></article>}
+    </div>
+  </section>;
 }
 function StorageVolume({title,used,total,managed,detail}:{title:string;used:number;total:number;managed:number;detail:string}){const percent=total?Math.min(100,used/total*100):0,managedPercent=total?Math.min(100,managed/total*100):0;return <article><header><span>{title}</span><strong>{formatBytes(Math.max(0,total-used))} livres</strong></header><div className="volume-bar"><i style={{width:`${percent}%`}}/><em style={{width:`${managedPercent}%`}}/></div><div><b>{formatBytes(used)} usados de {formatBytes(total)}</b><small>{detail}</small></div></article>}
 function Sources({ onImport }: { onImport: () => void }) {

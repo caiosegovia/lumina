@@ -68,3 +68,223 @@ body { min-width: 0; }
   .onboarding-copy { display: none; }
   .setup-card { margin: 20px; padding: 24px; }
 }
+
+/* 0.30 visual system: keep the paper/evergreen Lumina identity, but make every
+   interactive and semantic color come from the active palette. */
+html[data-theme="light"] { color-scheme: light; }
+html[data-theme="dark"] { color-scheme: dark; }
+
+.primary,
+.modal .primary,
+.discovery-actions button.accent,
+.complete-review,
+.duplicate-filters button.active,
+.gallery-aggregate-bar button.active b,
+.filter b {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: var(--on-accent) !important;
+}
+.primary:hover:not(:disabled),
+.discovery-actions button.accent:hover:not(:disabled),
+.complete-review:hover:not(:disabled),
+.duplicate-filters button.active:hover:not(:disabled) {
+  background: var(--green-dark) !important;
+  border-color: var(--green-dark) !important;
+  color: var(--on-accent) !important;
+}
+
+.setup-card input, .setup-card select, .setup-card textarea,
+.modal input, .modal select, .modal textarea,
+.filter-panel input, .filter-panel select, .filter-panel textarea,
+.insight-controls select, .path-input input, .gallery-search input {
+  background-color: var(--surface-raised) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+  caret-color: var(--accent);
+}
+.setup-card input::placeholder, .modal input::placeholder,
+.filter-panel input::placeholder, .gallery-search input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.modal-actions > button:not(.primary),
+.bulk-bar > button,
+.path-input > button,
+.analyzing > button,
+.preview-navigation > button,
+.filter-actions > button:not(.primary),
+.filter-chips button,
+.notice button,
+.tag-manager span button,
+.occurrence-comparison button,
+.album-actions button,
+.duplicate-actions button:not(.active),
+.duplicate-bulk-bar button:not(.primary) {
+  background: var(--surface-raised) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+.modal-actions > button:not(.primary):hover,
+.bulk-bar > button:hover,
+.path-input > button:hover,
+.filter-actions > button:not(.primary):hover,
+.tag-manager span button:hover,
+.duplicate-actions button:not(.active):hover {
+  background: var(--surface-hover) !important;
+  border-color: var(--line-strong) !important;
+}
+
+.badge.success, .status-pill.success, .duplicate-pill.success,
+.asset-pills .success, .notice, .metadata-action.success,
+.location.good, .work-state.completed, .review-grid > button,
+.dashboard-insight.low {
+  background: var(--success-surface) !important;
+  border-color: var(--line) !important;
+  color: var(--success-ink) !important;
+}
+.status-pill.warning, .duplicate-pill.warning, .duplicate-pill.pending,
+.asset-pills .warning, .notice.warning, .storage-warning,
+.work-heartbeat, .work-card.heartbeat-stalled, .work-state.failed,
+.work-state.interrupted, .dashboard-insight:not(.low):not(.high),
+.setup-issues, .import-issues {
+  background: var(--warning-surface) !important;
+  border-color: color-mix(in srgb, var(--amber) 42%, var(--line)) !important;
+  color: var(--warning-ink) !important;
+}
+.error-box, .status-pill.error, .notice.error, .danger-button,
+.dashboard-insight.high {
+  background: var(--danger-surface) !important;
+  border-color: color-mix(in srgb, var(--red) 42%, var(--line)) !important;
+  color: var(--danger-ink) !important;
+}
+.dashboard-insight { color: var(--ink) !important; }
+.dashboard-insight small, .dashboard-insight em { color: var(--muted) !important; }
+.dashboard-insight.high { border-left-color: var(--red) !important; }
+.dashboard-insight.low { border-left-color: var(--accent) !important; }
+.dashboard-insight:not(.low):not(.high) { border-left-color: var(--amber) !important; }
+.setup-issues p, .import-issue small, .safe-note p { color: inherit !important; }
+.safe-note { background: var(--success-surface) !important; color: var(--success-ink) !important; }
+.gallery-aggregate-bar button.warning.active {
+  background: var(--warning-surface) !important;
+  border-color: var(--amber) !important;
+  color: var(--warning-ink) !important;
+}
+.gallery-aggregate-bar button.warning.active b { background: var(--amber) !important; color: var(--on-accent) !important; }
+.discovery-thumb { background: var(--surface-subtle) !important; color: var(--ink) !important; }
+.discovery-thumb small { color: #fff !important; }
+
+.insight-compare-controls {
+  display: flex; align-items: end; flex-wrap: wrap; gap: 10px;
+  margin-top: 18px; padding: 14px; border: 1px solid var(--line);
+  border-radius: 14px; background: var(--surface-subtle);
+}
+.insight-compare-controls label { display: flex; flex: 1 1 150px; flex-direction: column; gap: 5px; min-width: 0; color: var(--muted); font-size: .75rem; }
+.insight-compare-controls select { width: 100%; min-height: 40px; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; background: var(--surface-raised); color: var(--ink); }
+.insight-compare-controls button { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.insight-compare-controls button svg { width: 15px; height: 15px; }
+.insight-compare-controls > small { flex: 1 1 100%; color: var(--muted); }
+.insight-comparison { margin-top: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 15px; background: var(--paper); }
+.insight-comparison > header { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.insight-comparison h4 { margin: 0; font-size: 1rem; text-transform: capitalize; }
+.insight-comparison header > span { padding: 5px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-subtle); color: var(--muted); font-size: .72rem; }
+.insight-comparison > p { color: var(--muted); font-size: .78rem; }
+.insight-comparison-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.insight-comparison-grid article { min-width: 0; padding: 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-subtle); }
+.insight-comparison-grid article > b { display: block; margin-bottom: 9px; font-size: .82rem; }
+.insight-comparison-grid article > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.insight-comparison-grid article > div > span { display: flex; flex-direction: column; min-width: 0; padding: 9px; border-radius: 9px; background: var(--surface-raised); color: var(--muted); font-size: .72rem; }
+.insight-comparison-grid article strong { margin-top: 3px; color: var(--ink); font-size: .96rem; overflow-wrap: anywhere; }
+.insight-comparison-grid article small { margin-top: 3px; color: var(--muted); overflow-wrap: anywhere; }
+.insight-comparison-grid article em { display: block; margin-top: 8px; color: var(--accent); font-size: .73rem; font-style: normal; font-weight: 650; }
+.insight-comparison-grid .insight-equipment-compare { grid-column: 1 / -1; }
+
+/* Consistent keyboard affordance; focus remains visible against both palettes. */
+:where(button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--focus) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 1px var(--surface-raised);
+}
+button { touch-action: manipulation; }
+button, input, select, textarea { accent-color: var(--accent); }
+:where(button, input, select, textarea):disabled {
+  opacity: 1 !important;
+  cursor: not-allowed;
+  background-color: var(--disabled-surface) !important;
+  border-color: var(--line) !important;
+  color: var(--disabled-ink) !important;
+}
+.primary:disabled, .modal .primary:disabled {
+  background: var(--disabled-surface) !important;
+  border-color: var(--line) !important;
+  color: var(--disabled-ink) !important;
+  box-shadow: none !important;
+}
+
+/* Small desktop windows and narrow devices get a compact top navigation instead
+   of squeezing the permanent sidebar and content into unusable columns. */
+@media (max-width: 600px) {
+  .app-shell { min-height: 100dvh; grid-template-columns: minmax(0, 1fr); }
+  .app-shell > aside {
+    position: static; top: auto; z-index: auto; height: auto; max-height: none;
+    align-self: start;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "brand import" "nav nav";
+    gap: 8px; padding: 10px 12px; overflow: hidden;
+    border-right: 0; border-bottom: 1px solid var(--line);
+  }
+  .app-shell > aside .brand { grid-area: brand; min-width: 0; }
+  .app-shell > aside .import-button { grid-area: import; min-height: 40px; margin: 0; padding: 8px 10px !important; }
+  .app-shell > aside nav {
+    grid-area: nav; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px; width: 100%; min-width: 0; overflow: visible;
+  }
+  .app-shell > aside nav button {
+    width: 100%; min-width: 0; min-height: 40px; justify-content: center;
+    gap: 5px; padding: 7px 4px; font-size: .75rem; white-space: nowrap;
+  }
+  .app-shell > aside .aside-footer { display: none; }
+  .app-shell > main { min-width: 0; }
+  .topbar { position: static; height: auto; min-height: 58px; gap: 8px; padding: 10px 14px; }
+  .topbar h1 { font-size: 1.05rem; }
+  .top-actions { gap: 2px; font-size: 0; }
+  .theme-switcher { margin: 0; }
+  .content { padding: 18px 12px; }
+  .dashboard-big, .dashboard-layout, .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+  .storage-volumes, .health-grid, .review-grid, .album-grid { grid-template-columns: minmax(0, 1fr); }
+  .gallery-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .benchmark-row { grid-template-columns: minmax(0, 1fr) auto !important; gap: 6px 10px !important; }
+  .benchmark-row > span { grid-column: 1 / -1; }
+  .benchmark-row .benchmark-stack { grid-column: 1; min-width: 0; max-width: 100%; }
+  .benchmark-row > strong { grid-column: 2; grid-row: 2; }
+  .benchmark-legend { flex-wrap: wrap; gap: 8px 12px !important; }
+  .gallery-command-center { padding: 10px; }
+  .insight-heading { align-items: flex-start; }
+  .insight-controls { align-items: stretch; }
+  .insight-controls label { flex: 1 1 140px; }
+  .insight-controls button { flex: 1 1 auto; justify-content: center; }
+  .insight-comparison-grid { grid-template-columns: minmax(0, 1fr); }
+  .insight-comparison-grid .insight-equipment-compare { grid-column: auto; }
+  .insight-comparison > header { flex-direction: column; }
+  .modal-backdrop { padding: 12px; }
+  .modal { padding: 24px 18px; min-height: 0; }
+}
+
+@media (forced-colors: active) {
+  :root, :root[data-theme="light"], :root[data-theme="dark"] {
+    --canvas: Canvas; --paper: Canvas; --panel: Canvas; --surface: Canvas;
+    --surface-raised: ButtonFace; --surface-subtle: Canvas; --surface-hover: Highlight;
+    --ink: CanvasText; --text: CanvasText; --muted: CanvasText; --faint: GrayText;
+    --line: CanvasText; --line-strong: CanvasText; --accent: Highlight;
+    --on-accent: HighlightText; --focus: Highlight; --success-surface: Canvas;
+    --success-ink: CanvasText; --warning-surface: Canvas; --warning-ink: CanvasText;
+    --danger-surface: Canvas; --danger-ink: CanvasText;
+    --disabled-surface: ButtonFace; --disabled-ink: GrayText;
+  }
+  :where(button, input, select, textarea, summary) { border: 1px solid ButtonText !important; }
+  :where(button, input, select, textarea):focus-visible { outline: 3px solid Highlight !important; }
+  .app-shell > aside, .storage-intelligence, .onboarding, .media-placeholder,
+  .selected-highlight, .bulk-bar { forced-color-adjust: auto; }
+  .status-pill, .badge, .asset-pills span, .duplicate-pill, .work-state,
+  .gallery-aggregate-bar button.active { border: 1px solid CanvasText !important; }
+}
