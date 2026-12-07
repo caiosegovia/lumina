@@ -135,6 +135,8 @@ Evidências sustentam uma falha de continuidade de projeto, não apenas uma pref
 
 Especificação de navegação, componentes, estados e aceitação: [REDESENHO.md](REDESENHO.md). Proposta interativa: [proposta.html](proposta.html). A proposta usa dados fictícios e ainda não implementa o aplicativo.
 
+**Atualização visual — estudo 02:** o usuário rejeitou as cores e o estilo da primeira proposta. O protótipo agora usa superfícies neutras, temas claro/escuro e fotografias de referência, abre na Biblioteca e concentra a seleção/cópia na fonte. Preservar a orientação espacial do produto anterior não exige manter sua paleta. A direção continua pendente de avaliação; o instalador beta.2 não contém estas mudanças. Comparação: [Biblioteca clara](evidence/proposta-biblioteca-1400.png), [Biblioteca escura](evidence/proposta-biblioteca-escura-1400.png) e [fonte em janela compacta](evidence/proposta-fonte-760.png).
+
 ## Sequência de recuperação
 
 | Etapa | Entrega concreta | Gate antes de avançar |

@@ -12,7 +12,7 @@ Navegação proposta: **Biblioteca, Fontes, Atividade e Proteção**. Favoritos,
 
 ## Hierarquia visual
 
-- Sidebar verde profunda: marca, ação principal e navegação estável; o item ativo tem forma e texto, além de cor.
+- Sidebar neutra: cinza claro ou grafite, marca discreta e navegação estável; o item ativo tem fundo e peso de texto, além do acento azul no ícone. A proposta verde/dourada foi rejeitada pelo usuário e substituída no estudo visual 02.
 - Topo compacto: nome do lugar, escopo e acesso a andamento/avisos. Preferências de processamento e ação Sair ficam no menu/configurações; fechamento continua respeitando o comportamento real do desktop.
 - Área central: miniaturas e resultado da intenção. Um título por área. Contadores de diagnóstico não aparecem antes da primeira ação de um catálogo vazio.
 - Busca: uma linha principal; filtros ativos em chips, filtros avançados em painel. Agrupamento, grade/lista e densidade recuperam os padrões existentes.
@@ -113,6 +113,10 @@ Medir número de transições obrigatórias, repetição de decisões, tempo at�
 
 ## Escopo do protótipo
 
-Simula uma fonte com 12 itens: 8 novos simples, 3 conhecidos e 1 pendência; um deles é exibido como comparação de versões. Demonstra navegação estável, resultado na fonte, seleção do conjunto simples, revisão opcional, resumo/destino, execução e retorno à Biblioteca. Inclui alternância para o estado vazio e configuração de proteção. Gráficos/miniaturas são ilustrações vetoriais fictícias; não são resultados de análise de mídia.
+O estudo visual 02 abre na Biblioteca, com temas claro e escuro, fotografias de referência, tipografia Inter local e azul restrito a ações/seleção. Elimina a barra verde/dourada, as etiquetas preenchidas por foto e os resumos empilhados. Na fonte, seleção e próxima ação aparecem em uma faixa compacta; na Biblioteca, as fotos ficam livres de checkboxes.
+
+Simula uma fonte com 12 itens: 8 novos simples, 3 conhecidos e 1 pendência; um deles é exibido como comparação de versões. Demonstra navegação estável, resultado na fonte, seleção do conjunto simples, revisão opcional, resumo/destino, execução e retorno à Biblioteca. Inclui alternância para o estado vazio e entradas de configuração de proteção. As fotografias são referências públicas do Unsplash, com URLs em `assets/sources.json`; nomes, datas e estados são fictícios. Não são mídias do usuário nem resultados de análise. O comparador repete uma imagem para representar o espaço reservado às versões; não demonstra diferenças de arquivo.
 
 Controles do protótipo representam decisões de interação. Copiar, pausar, concluir, proteção e seleção não operam disco nem catálogo. Não usar seus números/estados como evidência de desempenho, integridade ou cobertura da aplicação. Favoritos/álbuns/visões avançadas e todos os estados de erro não estão implementados nessa demonstração.
+
+Verificação do estudo 02: navegação e busca, densidade, foco ao fechar diálogos, seleção parcial de 7 fotos, pausa/retomada e segunda cópia de 1 foto sem perder as anteriores. Janelas de 1400×900, 760×520 e 390×844 sem overflow horizontal nos percursos verificados. Primeira foto da Biblioteca em y=286 px e y=235 px nas duas janelas desktop; na fonte, y=391 px e y=330 px. Onze estados auditados com axe, nos dois temas, sem violações detectadas nas regras WCAG A/AA selecionadas. Resultados em `evidence/proposta-check.json` e `evidence/proposta-accessibility.json`; isso não equivale a aceite de UX nem a uma auditoria completa de acessibilidade.

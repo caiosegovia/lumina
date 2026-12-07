@@ -1,0 +1,11 @@
+Assets for the standalone Lumina visual study only.
+
+Photographs: downloaded reference images from Unsplash. Original download URLs
+are recorded in sources.json. License: https://unsplash.com/license
+Names, dates, copy states and version relationships in the prototype are fictitious.
+No photographs from the user's collection are included.
+
+Inter: copied from the repository's @fontsource-variable/inter package.
+License retained in Inter-LICENSE.txt (SIL Open Font License).
+
+All assets load locally. The prototype does not require remote font/image requests.

@@ -1,18 +1,48 @@
 {
   "passed": true,
+  "version": 2,
   "checks": [
-    "12 known items before copy",
-    "8 simple items suggested",
-    "comparison returns focus",
-    "search preserved across navigation",
-    "approval before copy",
+    "local photos loaded",
+    "12 photos before copy",
+    "density control",
+    "light and dark themes",
+    "viewer restores focus",
+    "query preserved across navigation",
+    "8 suggested items",
+    "comparison restores focus",
+    "7 item subset approved",
     "pause and resume",
-    "11 archived after 8 copies",
-    "subset approval copies only 7 items",
-    "empty state to analysis result",
-    "760px no horizontal overflow"
+    "10 archived after subset",
+    "second copy preserves previous copies: 11 archived",
+    "archive filter",
+    "empty state to analysis",
+    "1400, 760 and 390 layouts without overflow"
   ],
-  "firstCardY": 452.765625,
-  "compactFirstCardY": 294.1875,
+  "geometry": {
+    "library1400": {
+      "x": 248,
+      "y": 286.1875,
+      "width": 266.5,
+      "height": 259.1875
+    },
+    "source1400": {
+      "x": 248,
+      "y": 390.5625,
+      "width": 266.5,
+      "height": 259.1875
+    },
+    "source760": {
+      "x": 186,
+      "y": 329.78125,
+      "width": 176.65625,
+      "height": 183.921875
+    },
+    "library760": {
+      "x": 186,
+      "y": 234.59375,
+      "width": 176.65625,
+      "height": 183.921875
+    }
+  },
   "errors": []
 }

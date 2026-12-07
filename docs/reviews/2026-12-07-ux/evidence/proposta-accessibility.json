@@ -1,3 +1,49 @@
 {
-  "violations": []
+  "version": 2,
+  "audits": [
+    {
+      "name": "library light",
+      "violations": []
+    },
+    {
+      "name": "library dark",
+      "violations": []
+    },
+    {
+      "name": "photo dialog dark",
+      "violations": []
+    },
+    {
+      "name": "source light",
+      "violations": []
+    },
+    {
+      "name": "copy approval light",
+      "violations": []
+    },
+    {
+      "name": "empty light",
+      "violations": []
+    },
+    {
+      "name": "source light compact",
+      "violations": []
+    },
+    {
+      "name": "source dark compact",
+      "violations": []
+    },
+    {
+      "name": "library narrow",
+      "violations": []
+    },
+    {
+      "name": "activity dark narrow",
+      "violations": []
+    },
+    {
+      "name": "protection dark narrow",
+      "violations": []
+    }
+  ]
 }
