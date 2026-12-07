@@ -1,5 +1,7 @@
 # Lumina 0.30.0-beta.2 — beta privada local
 
+**Atualização de 07/12/2026:** o código e os instaladores foram publicados no GitHub. Após experimentar a candidata, o usuário rejeitou a UX e suspendeu os testes pessoais. A revisão e a proposta de recuperação estão em [revisão de UX](docs/reviews/2026-12-07-ux/README.md). Os resultados técnicos abaixo permanecem registros de verificações; a candidata não tem aceite de experiência.
+
 Data: 04/12/2026. Linha de desenvolvimento: `fix/fases-0-1`, sobre `929801f9e1ae7b0fe76a3ec43b40b6b7b5cf12b1`. Esta candidata consolida o desenvolvimento local posterior à beta.1. O manifesto de fontes acompanha o pacote; nenhuma publicação remota faz parte desta entrega.
 
 Estado: **beta privada local empacotada e validada**, pronta para o aceite pessoal. Foram aprovados 205 testes de interface e 315 de Rust, além dos testes nativos no aplicativo instalado. Resultados e limites estão em `VALIDATION-0.30-BETA.2.md` e `VALIDATION.json` no pacote.

@@ -1,5 +1,7 @@
 # Validação — Lumina 0.30.0-beta.2
 
+**Estado em 07/12/2026:** UX reprovada pelo usuário e homologação pessoal suspensa. A [revisão comparativa](docs/reviews/2026-12-07-ux/README.md) registra as regressões e a recuperação proposta. As aprovações automatizadas abaixo são históricas e não validam a jornada de uso.
+
 Data: 04/12/2026. Esta folha separa testes automatizados e aceite pessoal. A candidata é de uso local; não é uma declaração de estabilidade para todo o acervo.
 
 ## Resultado automatizado

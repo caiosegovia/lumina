@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "checks": [
+    "12 known items before copy",
+    "8 simple items suggested",
+    "comparison returns focus",
+    "search preserved across navigation",
+    "approval before copy",
+    "pause and resume",
+    "11 archived after 8 copies",
+    "subset approval copies only 7 items",
+    "empty state to analysis result",
+    "760px no horizontal overflow"
+  ],
+  "firstCardY": 452.765625,
+  "compactFirstCardY": 294.1875,
+  "errors": []
+}
