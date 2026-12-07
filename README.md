@@ -1,5 +1,7 @@
 # Lumina
 
+Roteiro de homologação: [testes da beta.2, com passos e resultados esperados](docs/ROTEIRO-TESTES-0.30-BETA.2.md), preparado em 07/12/2026 para o commit `6d6333c`.
+
 Estado local: [catálogo global, revisão, acervo, Biblioteca, proteção e continuidades, incluindo o pacote de 04/12/2026](docs/research/2026-11-22-capturas-acervo.md). O [plano consolidado](docs/research/2026-11-19-plano-consolidado.md) define o escopo. A Biblioteca oferece exploração local por lugar e período, coleções geográficas e tags/álbuns específicos por versão, com herança da captura e desfazer. O comparador apresenta sugestões de bursts com frações de segundo, confirmação manual e dispensa persistente. A comparação apresenta indícios de recorte/tratamento de fotos e amostragem temporal de imagem/áudio de vídeos. O catálogo tem backup periódico opcional, retenção de versões automáticas e envio retomável de pacotes ao Drive. A integração com uma conta Google real, a escala do acervo e o aceite final da experiência continuam pendentes.
 
 Entrega anterior de 07/11/2026: [fases 0 e 1 — o que mudou, validação e como conferir](docs/PHASE-0-1-DELIVERY.md). Contrato: [escopo e estados](docs/PHASE-0-1-CONTRACT.md).
