@@ -93,6 +93,20 @@ pub fn set_profile(profile: &str) {
     );
     io_gate().wake.notify_all();
 }
+pub fn background_checkpoint(cancel: &crate::process::CancellationToken) -> Result<(), String> {
+    if cancel.is_cancelled() {
+        return Err("JOB_CANCELED".into());
+    }
+    if PROFILE_LIMIT.load(Ordering::Relaxed) == 1 {
+        for _ in 0..3 {
+            if cancel.is_cancelled() {
+                return Err("JOB_CANCELED".into());
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+    }
+    Ok(())
+}
 pub fn set_pressure(level: usize) {
     PRESSURE_LEVEL.store(level.min(2), Ordering::Relaxed);
     let effective = if level > 0 {

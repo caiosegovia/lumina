@@ -29,7 +29,7 @@ const debugPort = await new Promise((resolvePort, reject) => {
     );
   });
 });
-const root = resolve(`artifacts/0.29.1/desktop-${Date.now()}`),
+const root = resolve(`artifacts/phase-1/desktop-${Date.now()}`),
   source = join(root, "source"),
   master = join(root, "master"),
   backup = join(root, "replica"),
@@ -128,7 +128,7 @@ try {
   assert.equal(config.masterPath.replace(/^\\\\\?\\/, ""), master);
   const jobId = await invoke("start_analysis", {
     sourcePath: source,
-    sourceName: "Synthetic smoke 0.29.1",
+    sourceName: "Synthetic smoke phases 0 and 1",
   });
   const until = async (check, label, timeout = 180000) => {
     const end = Date.now() + timeout;
@@ -174,6 +174,29 @@ try {
     "PASS real consolidation, exact deduplication and verified replica",
   );
   const photos=assets.filter(asset=>asset.mediaType==="photo");
+  const taggedIds=photos.slice(0,2).map(asset=>asset.id),qaTags=["qa-phase1-a","qa-phase1-b"];
+  assert.equal((await invoke("apply_tags",{tagNames:qaTags,assetIds:taggedIds})).affected,2);
+  assert((await gallery()).assets.filter(asset=>taggedIds.includes(asset.id)).every(asset=>qaTags.every(tag=>asset.tags.includes(tag))));
+  assert.equal((await invoke("undo_last_edit")).affected,2);
+  assert((await gallery()).assets.every(asset=>qaTags.every(tag=>!asset.tags.includes(tag))));
+  const originalDate=photos[0].capturedAt,originalMaster=photos[0].masterPath;
+  for(const capture of ["2020-01-02T23:30:00","2020-01-02T23:30:00-03:00"]){
+    await invoke("update_capture_date",{assetIds:[photos[0].id],capturedAt:capture});
+    const edited=(await gallery()).assets.find(asset=>asset.id===photos[0].id);
+    assert.equal(edited.capturedAt,capture);assert.equal(edited.masterPath,originalMaster);
+    assert.equal((await invoke("undo_last_edit")).affected,1);
+    assert.equal((await gallery()).assets.find(asset=>asset.id===photos[0].id).capturedAt,originalDate);
+  }
+  const verificationId=await invoke("verify_backup");
+  await until(async()=>{
+    const progress=await invoke("get_job_progress",{jobId:verificationId});
+    if(progress.state==="failed")throw Error(JSON.stringify(progress));
+    return progress.state==="completed";
+  },"replica verification");
+  const verification=(await invoke("list_jobs")).find(job=>job.jobId===verificationId);
+  assert.equal(verification.operation,"verification");assert.equal(verification.state,"completed");
+  console.log("PASS phase 1 real IPC: atomic multi-tag undo, wall-clock dates and visible replica verification");
+
   const curation=await invoke("create_curation_session",{name:"Compatibilidade 0.29",filters:{query:"",mediaType:"photo"},sort:"captured_desc"});
   assert.equal(curation.totalItems,3);
   let curationPage=await invoke("get_curation_page",{id:curation.id});
@@ -262,10 +285,15 @@ try {
     [
       "-NoProfile",
       "-Command",
-      `$p=Get-Process -Id ${app.pid}; $null=$p.CloseMainWindow(); if(-not $p.WaitForExit(15000)){exit 1}`,
+      `$taskProcess=Get-Process -Id ${app.pid}; $null=$taskProcess.CloseMainWindow()`,
     ],
     { windowsHide: true },
   );
+  await until(async () => (await invoke("desktop_status")).hidden, "window hidden in tray");
+  assert.equal(app.exitCode, null, "Closing must preserve the background process");
+  await invoke("quit_desktop");
+  await until(async () => app.exitCode !== null, "explicit quit");
+  assert.equal(app.exitCode, 0);
   assert(
     !existsSync(join(profile, "Lumina", "diagnostics", "running.session")),
     "Session marker survived graceful exit",
@@ -274,7 +302,11 @@ try {
     join(root, "result.json"),
     JSON.stringify(
       {
-        version: "0.29.1-beta.1",
+        version: JSON.parse(readFileSync(resolve("package.json"),"utf8")).version,
+        phase: "0-1",
+        atomicMultiTagUndo: true,
+        captureWallClockPreserved: true,
+        verificationVisible: true,
         executable: exe,
         isolatedProfile: true,
         sourceFiles: 5,
@@ -283,6 +315,8 @@ try {
         technicalFailures: failures.total,
         originalUnchanged: true,
         gracefulExit: true,
+        closeKeepsProcess: true,
+        explicitQuit: true,
         videoPlaybackAndZoom: true,
       },
       null,

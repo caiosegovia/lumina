@@ -590,6 +590,8 @@ pub struct PersonInfo {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct JobOverview {
+    #[serde(default)]
+    pub operation: String,
     pub job_id: String,
     pub source_name: String,
     pub source_path: String,

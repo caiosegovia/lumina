@@ -548,6 +548,21 @@ fn analyze(path: &Path) -> Result<VisualFeatures, String> {
     let resolution = ((width as f64 * height as f64).ln() / 20.0).clamp(0.0, 1.0);
     let quality =
         (resolution * 0.35 + (sharpness / 45.0).clamp(0.0, 1.0) * 0.45 + exposure * 0.20) * 100.0;
+    let value = difference_hash(&image);
+    Ok(VisualFeatures {
+        hash: value,
+        width,
+        height,
+        brightness,
+        colorfulness,
+        sharpness,
+        quality,
+        labels: labels.join(","),
+    })
+}
+
+/// Shared visual signal only: proximity does not prove capture identity.
+pub(crate) fn difference_hash(image: &image::DynamicImage) -> u64 {
     let gray = image
         .resize_exact(9, 8, image::imageops::FilterType::Triangle)
         .to_luma8();
@@ -560,16 +575,7 @@ fn analyze(path: &Path) -> Result<VisualFeatures, String> {
             }
         }
     }
-    Ok(VisualFeatures {
-        hash: value,
-        width,
-        height,
-        brightness,
-        colorfulness,
-        sharpness,
-        quality,
-        labels: labels.join(","),
-    })
+    value
 }
 
 pub fn build_index(cfg: &LibraryConfig) -> Result<DiscoveryIndexResult, String> {

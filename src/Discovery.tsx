@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { api } from "./api";
+import ModalFrame from "./ModalFrame";
 import { openGalleryComparison, openGalleryWithFilters } from "./Gallery";
 import type {
   DiscoveryGroup,
@@ -461,12 +462,7 @@ export default function Discovery({
         <div className="discovery-maintenance-actions"><button disabled={busy||work.running} onClick={()=>void load()}><RefreshCw/> Atualizar</button><button disabled={busy||work.running||data.locationStatus.geotagged===0} onClick={resolvePlaces}><MapPin/> Recalcular lugares</button><button disabled={busy||work.running||complete} onClick={index}>{busy?<LoaderCircle className="spin"/>:<Sparkles/>}{complete?"Análise atualizada":"Analisar biblioteca"}</button></div>
       </details>
       {editing && (
-        <div
-          className="place-editor"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Renomear lugar"
-        >
+        <ModalFrame className="place-editor" label="Renomear lugar" onClose={()=>setEditing(undefined)}>
           <div>
             <h3>Nomear lugar</h3>
             <p>
@@ -486,9 +482,9 @@ export default function Discovery({
               </button>
             </footer>
           </div>
-        </div>
+        </ModalFrame>
       )}
-      {adjusting&&<div className="place-editor" role="dialog" aria-modal="true" aria-label="Ajustar burst"><div className="burst-editor"><h3>Ajustar associação do burst</h3><p>Desmarque apenas os arquivos que não pertencem à sequência. A correção fica no catálogo e não move nem exclui originais.</p><div>{adjusting.items.map(item=><label key={item.id}><input type="checkbox" checked={included.has(item.id)} onChange={event=>setIncluded(current=>{const next=new Set(current);event.target.checked?next.add(item.id):next.delete(item.id);return next})}/><span>{item.filename}</span><small>{new Date(item.capturedAt).toLocaleString("pt-BR")}</small></label>)}</div><footer><button onClick={()=>setAdjusting(undefined)}>Cancelar</button><button className="primary" disabled={included.size<2} onClick={async()=>{try{const excluded=adjusting.items.filter(item=>!included.has(item.id)).map(item=>item.id);await api.setBurstExclusions(adjusting.id,excluded);setAdjusting(undefined);setMessage("Associação corrigida somente no catálogo.");await load()}catch(error){setMessage(String(error))}}}>Salvar associação</button></footer></div></div>}
+      {adjusting&&<ModalFrame className="place-editor" label="Ajustar burst" onClose={()=>setAdjusting(undefined)}><div className="burst-editor"><h3>Ajustar associação do burst</h3><p>Desmarque apenas os arquivos que não pertencem à sequência. A correção fica no catálogo e não move nem exclui originais.</p><div>{adjusting.items.map(item=><label key={item.id}><input type="checkbox" checked={included.has(item.id)} onChange={event=>setIncluded(current=>{const next=new Set(current);event.target.checked?next.add(item.id):next.delete(item.id);return next})}/><span>{item.filename}</span><small>{new Date(item.capturedAt).toLocaleString("pt-BR")}</small></label>)}</div><footer><button onClick={()=>setAdjusting(undefined)}>Cancelar</button><button className="primary" disabled={included.size<2} onClick={async()=>{try{const excluded=adjusting.items.filter(item=>!included.has(item.id)).map(item=>item.id);await api.setBurstExclusions(adjusting.id,excluded);setAdjusting(undefined);setMessage("Associação corrigida somente no catálogo.");await load()}catch(error){setMessage(String(error))}}}>Salvar associação</button></footer></div></ModalFrame>}
     </div>
   );
 }

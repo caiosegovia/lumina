@@ -1,9 +1,53 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Lumina",
-  "version": "0.30.0-1",
+  "version": "0.30.0-2",
   "identifier": "com.lumina.organizador",
-  "build": { "beforeDevCommand": "npm run dev", "devUrl": "http://localhost:1420", "beforeBuildCommand": "npm run build", "frontendDist": "../dist" },
-  "app": { "windows": [{ "title": "Lumina", "width": 1400, "height": 900, "minWidth": 760, "minHeight": 520, "center": true }], "security": { "csp": "default-src 'self'; img-src 'self' data: blob: http://lumina-thumb.localhost http://lumina-preview.localhost lumina-thumb: lumina-preview:; media-src 'self' blob: http://lumina-media.localhost lumina-media:; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; script-src 'self'" } },
-  "bundle": { "active": true, "targets": ["msi", "nsis"], "icon": ["icons/icon.ico"], "resources": ["tools/**/*"] }
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Lumina",
+        "width": 1400,
+        "height": 900,
+        "minWidth": 760,
+        "minHeight": 520,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: blob: http://lumina-thumb.localhost http://lumina-preview.localhost http://lumina-global.localhost lumina-global: lumina-thumb: lumina-preview:; media-src 'self' blob: http://lumina-media.localhost http://lumina-global.localhost lumina-global: lumina-media:; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; script-src 'self'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "msi",
+      "nsis"
+    ],
+    "icon": [
+      "icons/icon.ico"
+    ],
+    "resources": [
+      "tools/**/*"
+    ],
+    "windows": {
+      "allowDowngrades": false,
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "PortugueseBR",
+          "English"
+        ]
+      },
+      "wix": {
+        "upgradeCode": "425d35a3-1fed-543e-8de5-d9666d5789ff"
+      }
+    }
+  }
 }

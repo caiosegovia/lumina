@@ -491,7 +491,10 @@ pub fn set_job_state(cfg: &LibraryConfig, job: &str, state: &str) -> Result<JobP
     let normalized = match state {
         "paused" => "pausing",
         "running" => {
-            if matches!(stage.as_str(), "backup" | "backup_space_check") {
+            if matches!(
+                stage.as_str(),
+                "backup" | "backup_space_check" | "verification" | "verification_error"
+            ) {
                 "protecting"
             } else if matches!(
                 stage.as_str(),
@@ -621,7 +624,7 @@ pub fn analyze_with_job_cancel(
         .optional()
         .map_err(|e| e.to_string())?
         .unwrap_or_else(|| Uuid::new_v4().to_string());
-    conn.execute("INSERT INTO sources(id,name,path,volume_label,volume_id,mount_path,available,last_scan)VALUES(?1,?2,?3,?4,?5,?6,1,?7) ON CONFLICT(id) DO UPDATE SET name=excluded.name,path=excluded.path,volume_label=excluded.volume_label,volume_id=excluded.volume_id,mount_path=excluded.mount_path,available=1,last_scan=excluded.last_scan",params![source_id,source_name,source_key,identity.label,identity.id,source_path,Utc::now().to_rfc3339()]).map_err(|e|e.to_string())?;
+    conn.execute("INSERT INTO sources(id,name,path,volume_label,volume_id,mount_path,available,last_scan)VALUES(?1,?2,?3,?4,?5,?6,1,NULL) ON CONFLICT(id) DO UPDATE SET name=excluded.name,path=excluded.path,volume_label=excluded.volume_label,volume_id=excluded.volume_id,mount_path=excluded.mount_path,available=1",params![source_id,source_name,source_key,identity.label,identity.id,source_path]).map_err(|e|e.to_string())?;
     let job = requested_job
         .map(str::to_string)
         .unwrap_or_else(|| Uuid::new_v4().to_string());
@@ -631,40 +634,26 @@ pub fn analyze_with_job_cancel(
     let mut new_files = 0;
     let mut duplicates = 0;
     let mut invalid = 0;
-    let mut excluded = 0;
     let mut required = 0;
     let mut session_hashes = HashSet::new();
-    let mut scan_total = 0i64;
-    let mut scan_bytes = 0i64;
     let mut validation_ms = 0i64;
-    let mut media_paths = Vec::new();
     let mut size_counts: HashMap<u64, usize> = HashMap::new();
     let inventory_started = Instant::now();
-    for entry in WalkDir::new(root)
-        .follow_links(false)
-        .into_iter()
-        .filter_entry(|e| !ignored(e))
-        .filter_map(Result::ok)
-    {
-        if entry.file_type().is_file() {
-            let ext = entry
-                .path()
-                .extension()
-                .and_then(|s| s.to_str())
-                .unwrap_or("")
-                .to_ascii_lowercase();
-            if MEDIA.contains(&ext.as_str()) {
-                scan_total += 1;
-                scan_bytes += entry.metadata().map(|m| m.len() as i64).unwrap_or(0);
-                if let Ok(metadata) = entry.metadata() {
-                    *size_counts.entry(metadata.len()).or_default() += 1;
-                }
-                media_paths.push(entry.path().to_path_buf());
-            } else {
-                excluded += 1;
-            }
-        }
+    let (files, mut excluded) = crate::source_scan::collect_media(
+        WalkDir::new(root)
+            .follow_links(false)
+            .into_iter()
+            .filter_entry(|e| !ignored(e)),
+        cancel,
+    )?;
+    let scan_total = files.len() as i64;
+    let scan_bytes = files.iter().fold(0i64, |total, file| {
+        total.saturating_add(file.metadata.len().min(i64::MAX as u64) as i64)
+    });
+    for file in &files {
+        *size_counts.entry(file.metadata.len()).or_default() += 1;
     }
+    let media_paths = files.into_iter().map(|file| file.path).collect::<Vec<_>>();
     {
         let tx = conn.transaction().map_err(|e| e.to_string())?;
         for path in &media_paths {
@@ -1033,6 +1022,11 @@ pub fn analyze_with_job_cancel(
     ] {
         conn.execute("INSERT INTO job_metrics(job_id,stage,duration_ms,items,bytes,recorded_at)VALUES(?1,?2,?3,?4,?5,?6)ON CONFLICT(job_id,stage)DO UPDATE SET duration_ms=excluded.duration_ms,items=excluded.items,bytes=excluded.bytes,recorded_at=excluded.recorded_at",params![job,stage,duration,discovered,scan_bytes,Utc::now().to_rfc3339()]).ok();
     }
+    conn.execute(
+        "UPDATE sources SET last_scan=?2 WHERE id=?1",
+        params![source_id, Utc::now().to_rfc3339()],
+    )
+    .map_err(|e| e.to_string())?;
     conn.execute("UPDATE job_counters SET imported=0,duplicates=?2,excluded=?3,failed=?4,validated=?5 WHERE job_id=?1",params![job,duplicates,excluded,invalid,discovered-invalid]).map_err(|e|e.to_string())?;
     let known_paths = {
         let mut statement = conn
@@ -1541,6 +1535,8 @@ pub fn process_thumbnail_queue(
             Ok(thumb) => {
                 generated += 1;
                 let file_bytes = thumb.metadata().map(|value| value.len()).unwrap_or(0);
+                let file_bytes = i64::try_from(file_bytes)
+                    .map_err(|_| "Miniatura maior que o limite do catálogo.")?;
                 conn.execute("UPDATE thumbnails SET generator_version=?2,path=?3,file_bytes=?4,state='ready',last_error=NULL,updated_at=?5 WHERE asset_id=?1",params![asset,crate::media::THUMBNAIL_VERSION,thumb.to_string_lossy(),file_bytes,Utc::now().to_rfc3339()]).ok();
                 conn.execute("UPDATE work_queue SET state='completed',last_error=NULL,updated_at=?2 WHERE id=?1",params![qid,Utc::now().to_rfc3339()]).ok();
             }
@@ -1622,7 +1618,7 @@ pub fn verify_job(
     conn.execute("UPDATE work_queue SET state='pending',updated_at=?2 WHERE job_id=?1 AND kind='verification' AND state='processing'",params![job,now]).map_err(|e|e.to_string())?;
     conn.execute("UPDATE jobs SET state='protecting',stage='verification',processed_items=0,processed_bytes=0,updated_at=?2 WHERE id=?1",params![job,now]).map_err(|e|e.to_string())?;
     let rows = {
-        let mut statement=conn.prepare("SELECT q.id,b.asset_id,b.path,b.hash,a.bytes FROM work_queue q JOIN backup_entries b ON b.asset_id=q.asset_id JOIN assets a ON a.id=b.asset_id WHERE q.job_id=?1 AND q.kind='verification' AND q.state IN('pending','failed') ORDER BY q.id").map_err(|e|e.to_string())?;
+        let mut statement=conn.prepare("SELECT q.id,b.asset_id,b.path,a.hash,a.bytes FROM work_queue q JOIN backup_entries b ON b.asset_id=q.asset_id JOIN assets a ON a.id=b.asset_id WHERE q.job_id=?1 AND q.kind='verification' AND q.state IN('pending','failed') ORDER BY q.id").map_err(|e|e.to_string())?;
         let values = statement
             .query_map([job], |row| {
                 Ok((
@@ -1650,41 +1646,52 @@ pub fn verify_job(
         }
         conn.execute("UPDATE work_queue SET state='processing',attempts=attempts+1,updated_at=?2 WHERE id=?1",params![qid,Utc::now().to_rfc3339()]).map_err(|e|e.to_string())?;
         let _io = crate::resource::io_cancel(crate::resource::Priority::Background, cancel)?;
-        let verified = crate::backup::verify(Path::new(&path), &hash);
+        let belongs_to_replica = fs::canonicalize(&cfg.backup_path)
+            .ok()
+            .zip(fs::canonicalize(&path).ok())
+            .is_some_and(|(root, path)| path.starts_with(root));
+        let verified = belongs_to_replica && crate::backup::verify(Path::new(&path), &hash);
         drop(_io);
         checked += 1;
         checked_bytes += bytes;
+        let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
         if verified {
-            conn.execute(
-                "UPDATE backup_entries SET state='verified',verified_at=?2 WHERE asset_id=?1",
-                params![asset, Utc::now().to_rfc3339()],
+            tx.execute(
+                "UPDATE backup_entries SET state='verified',verified_at=?2,hash=?3 WHERE asset_id=?1",
+                params![asset, Utc::now().to_rfc3339(),hash],
             )
             .map_err(|e| e.to_string())?;
-            conn.execute(
+            tx.execute(
+                "UPDATE assets SET protection_state='replica_verified' WHERE id=?1",
+                [&asset],
+            )
+            .map_err(|e| e.to_string())?;
+            tx.execute(
                 "UPDATE work_queue SET state='completed',last_error=NULL,updated_at=?2 WHERE id=?1",
                 params![qid, Utc::now().to_rfc3339()],
             )
             .map_err(|e| e.to_string())?;
         } else {
             errors += 1;
-            conn.execute(
+            tx.execute(
                 "UPDATE backup_entries SET state='error' WHERE asset_id=?1",
                 [&asset],
             )
             .map_err(|e| e.to_string())?;
-            conn.execute(
+            tx.execute(
                 "UPDATE assets SET protection_state='error' WHERE id=?1",
                 [&asset],
             )
             .map_err(|e| e.to_string())?;
-            conn.execute("UPDATE work_queue SET state='failed',last_error='Hash da réplica não confere',updated_at=?2 WHERE id=?1",params![qid,Utc::now().to_rfc3339()]).map_err(|e|e.to_string())?;
+            tx.execute("UPDATE work_queue SET state='failed',last_error='Hash da réplica não confere',updated_at=?2 WHERE id=?1",params![qid,Utc::now().to_rfc3339()]).map_err(|e|e.to_string())?;
         }
+        tx.commit().map_err(|e| e.to_string())?;
         if progress_due(checked, total) {
             conn.execute("UPDATE jobs SET processed_items=?2,total_items=?3,processed_bytes=?4,total_bytes=?5,current_file=?6,updated_at=?7 WHERE id=?1",params![job,checked,total,checked_bytes,total_bytes,path,Utc::now().to_rfc3339()]).map_err(|e|e.to_string())?;
         }
     }
     let state = if errors == 0 { "completed" } else { "failed" };
-    conn.execute("UPDATE jobs SET state=?2,stage=?3,current_file=NULL,finished_at=?4,updated_at=?4,failed_count=?5 WHERE id=?1",params![job,state,if errors==0{"completed"}else{"verification_error"},Utc::now().to_rfc3339(),errors]).map_err(|e|e.to_string())?;
+    conn.execute("UPDATE jobs SET state=?2,stage=?3,current_file=NULL,finished_at=?4,updated_at=?4,failed_count=?5,backup_state=?6 WHERE id=?1",params![job,state,if errors==0{"completed"}else{"verification_error"},Utc::now().to_rfc3339(),errors,if errors==0{"verified"}else{"error"}]).map_err(|e|e.to_string())?;
     Ok(VerifyResult { checked, errors })
 }
 #[cfg(test)]
@@ -2404,6 +2411,65 @@ mod tests {
             )
             .unwrap(),
             "completed"
+        );
+        drop(conn);
+        fs::write(&replica, b"corrupted").unwrap();
+        let retry_job = queue_verification(&cfg).unwrap();
+        assert_eq!(
+            verify_job(
+                &cfg,
+                &retry_job,
+                &crate::process::CancellationToken::default()
+            )
+            .unwrap()
+            .errors,
+            1
+        );
+        let conn =
+            catalog::open(&Path::new(&cfg.master_path).join(".lumina/catalog.sqlite")).unwrap();
+        assert_eq!(
+            conn.query_row(
+                "SELECT protection_state FROM assets WHERE id='asset'",
+                [],
+                |row| row.get::<_, String>(0)
+            )
+            .unwrap(),
+            "error"
+        );
+        fs::write(&replica, b"verified bytes").unwrap();
+        assert_eq!(
+            verify_job(
+                &cfg,
+                &retry_job,
+                &crate::process::CancellationToken::default()
+            )
+            .unwrap()
+            .errors,
+            0
+        );
+        let states:(String,String,String)=conn.query_row("SELECT a.protection_state,b.state,j.backup_state FROM assets a JOIN backup_entries b ON b.asset_id=a.id JOIN jobs j ON j.id=?1 WHERE a.id='asset'",[&retry_job],|row|Ok((row.get(0)?,row.get(1)?,row.get(2)?))).unwrap();
+        assert_eq!(
+            states,
+            (
+                "replica_verified".into(),
+                "verified".into(),
+                "verified".into()
+            )
+        );
+        let mut changed_cfg = cfg.clone();
+        changed_cfg.backup_path = root.join("another-backup").to_string_lossy().into();
+        fs::create_dir_all(&changed_cfg.backup_path).unwrap();
+        let changed_job = queue_verification(&changed_cfg).unwrap();
+        assert_eq!(
+            verify_job(
+                &changed_cfg,
+                &changed_job,
+                &crate::process::CancellationToken::default()
+            )
+            .unwrap()
+            .errors,
+            1,
+            "An old replica must not protect a newly configured destination"
         );
         drop(conn);
         fs::remove_dir_all(root).unwrap();

@@ -2,6 +2,7 @@ mod app_paths;
 mod backup;
 mod catalog;
 mod curation;
+mod desktop;
 mod diagnostics;
 mod discovery;
 mod discovery_work;
@@ -10,6 +11,7 @@ mod engine;
 mod events;
 mod formats;
 mod gallery;
+mod global_catalog;
 mod health;
 mod insights;
 mod jobs;
@@ -23,9 +25,15 @@ mod pipeline;
 mod process;
 mod resource;
 mod review;
+mod source_media;
+mod source_scan;
 mod storage;
 mod sync;
+mod tags;
 mod volume;
+
+#[cfg(test)]
+mod generated_media_tests;
 
 use chrono::Utc;
 use models::*;
@@ -36,13 +44,14 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
-        Mutex,
+        Arc, Mutex,
     },
 };
 use tauri::{Manager, State};
 use uuid::Uuid;
 
 struct AppState {
+    maintenance: Arc<AtomicBool>,
     library: Mutex<Option<LibraryConfig>>,
     config_path: PathBuf,
     library_lock: Mutex<Option<library::LibraryLock>>,
@@ -109,6 +118,11 @@ fn db(cfg: &LibraryConfig) -> Result<rusqlite::Connection, String> {
         .map_err(|e| e.to_string())
 }
 fn current(state: &State<AppState>) -> Result<LibraryConfig, String> {
+    if state.maintenance.load(Ordering::Acquire) {
+        return Err(
+            "Migração em andamento. Aguarde para alterar ou consultar a biblioteca.".into(),
+        );
+    }
     if state
         .library_lock
         .lock()
@@ -137,7 +151,16 @@ fn get_library_startup_status(state: State<AppState>) -> LibraryStartupStatus {
             issues: Vec::new(),
         };
     };
-    let issues = library::configuration_issues(&cfg);
+    let mut issues = library::configuration_issues(&cfg);
+    if issues.is_empty()
+        && state
+            .library_lock
+            .lock()
+            .map(|guard| guard.is_none())
+            .unwrap_or(true)
+    {
+        issues.push("Esta biblioteca já está aberta por outra instância do Lumina. Feche a outra instância antes de continuar.".into());
+    }
     LibraryStartupStatus {
         state: if issues.is_empty() {
             "ready".into()
@@ -230,22 +253,37 @@ async fn migrate_master_path(
     state: State<'_, AppState>,
     manager: State<'_, jobs::JobManager>,
 ) -> Result<MigrationProgress, String> {
-    if manager.has_active() {
-        return Err("Aguarde o trabalho atual terminar antes de migrar o acervo".into());
-    }
     let cfg = current(&state)?;
+    if PHOTO_PREVIEW_ACTIVE.load(Ordering::Acquire)
+        || ON_DEMAND_METADATA_ACTIVE.load(Ordering::Acquire)
+        || discovery_work::progress().running
+    {
+        return Err(
+            "Feche o visualizador e aguarde a análise em segundo plano antes de migrar".into(),
+        );
+    }
+    let maintenance = manager.reserve_maintenance()?;
+    struct Flag(Arc<AtomicBool>);
+    impl Drop for Flag {
+        fn drop(&mut self) {
+            self.0.store(false, Ordering::Release);
+        }
+    }
+    state.maintenance.store(true, Ordering::Release);
+    let flag = Flag(Arc::clone(&state.maintenance));
     let new_path = PathBuf::from(new_master_path);
     let cfg_for_work = cfg.clone();
     let path_for_work = new_path.clone();
-    let progress = tauri::async_runtime::spawn_blocking(move || {
+    let (outcome, _maintenance, _flag) = tauri::async_runtime::spawn_blocking(move || {
+        // Exclusion outlives the IPC observer while a blocking copy runs.
         library::migrate_master(&cfg_for_work, &path_for_work)
+            .map(|outcome| (outcome, maintenance, flag))
     })
     .await
     .map_err(|e| e.to_string())??;
+    let library::MigrationOutcome { progress, guard } = outcome;
     let mut next = cfg;
     next.master_path = progress.new_master.clone();
-    let guard =
-        library::LibraryLock::acquire(Path::new(&next.master_path), &Uuid::new_v4().to_string())?;
     persist_config(&state, &next)?;
     *state
         .library
@@ -754,7 +792,12 @@ fn compute_dashboard(cfg: &LibraryConfig) -> Result<DashboardStats, String> {
         .query_row(
             "SELECT COALESCE(SUM(file_bytes),0) FROM thumbnails WHERE state='ready'",
             [],
-            |r| r.get::<_, u64>(0),
+            |r| {
+                r.get::<_, i64>(0).and_then(|value| {
+                    u64::try_from(value)
+                        .map_err(|_| rusqlite::Error::IntegralValueOutOfRange(0, value))
+                })
+            },
         )
         .unwrap_or(0);
     let temporary_bytes = 0;
@@ -1141,12 +1184,16 @@ fn list_albums(state: State<AppState>) -> Result<Vec<Album>, String> {
 #[tauri::command]
 fn list_jobs(state: State<AppState>) -> Result<Vec<JobOverview>, String> {
     let cfg = current(&state)?;
-    let conn = db(&cfg)?;
-    let mut stmt=conn.prepare("SELECT j.id,s.name,j.source_path,j.state,j.stage,j.processed_items,j.total_items,j.processed_bytes,j.total_bytes,CASE WHEN j.state='analyzing' AND j.stage_total_bytes>0 THEN MIN(100.0,j.stage_processed_bytes*100.0/j.stage_total_bytes) WHEN j.state='analyzing' AND j.stage_total_items>0 THEN MIN(100.0,j.stage_processed_items*100.0/j.stage_total_items) WHEN j.total_bytes>0 THEN MIN(100.0,j.processed_bytes*100.0/j.total_bytes) WHEN j.total_items>0 THEN MIN(100.0,j.processed_items*100.0/j.total_items) ELSE 0 END,j.bytes_per_second,j.estimated_seconds_remaining,j.imported_count,j.duplicate_count,j.excluded_count,j.failed_count,j.created_at,COALESCE((SELECT MAX(q.updated_at) FROM work_queue q WHERE q.job_id=j.id),j.heartbeat_at,j.updated_at),j.interruption_reason,(SELECT COUNT(*) FROM work_queue q WHERE q.job_id=j.id AND q.state='pending'),(SELECT COUNT(*) FROM work_queue q WHERE q.job_id=j.id AND q.state='processing') FROM jobs j JOIN sources s ON s.id=j.source_id WHERE j.source_path NOT LIKE 'lumina://%' ORDER BY CASE WHEN j.state IN('queued','analyzing','consolidating','protecting','pausing','paused','canceling','ready','batch_pending','protection_pending','waiting_space','waiting_backup_space','backup_error','interrupted') THEN 0 ELSE 1 END,j.updated_at DESC LIMIT 200").map_err(|e|e.to_string())?;
+    job_overviews(&cfg)
+}
+fn job_overviews(cfg: &LibraryConfig) -> Result<Vec<JobOverview>, String> {
+    let conn = db(cfg)?;
+    let mut stmt=conn.prepare("SELECT j.id,s.name,j.source_path,j.state,j.stage,j.processed_items,j.total_items,j.processed_bytes,j.total_bytes,CASE WHEN j.state='analyzing' AND j.stage_total_bytes>0 THEN MIN(100.0,j.stage_processed_bytes*100.0/j.stage_total_bytes) WHEN j.state='analyzing' AND j.stage_total_items>0 THEN MIN(100.0,j.stage_processed_items*100.0/j.stage_total_items) WHEN j.total_bytes>0 THEN MIN(100.0,j.processed_bytes*100.0/j.total_bytes) WHEN j.total_items>0 THEN MIN(100.0,j.processed_items*100.0/j.total_items) ELSE 0 END,j.bytes_per_second,j.estimated_seconds_remaining,j.imported_count,j.duplicate_count,j.excluded_count,j.failed_count,j.created_at,COALESCE((SELECT MAX(q.updated_at) FROM work_queue q WHERE q.job_id=j.id),j.heartbeat_at,j.updated_at),j.interruption_reason,(SELECT COUNT(*) FROM work_queue q WHERE q.job_id=j.id AND q.state='pending'),(SELECT COUNT(*) FROM work_queue q WHERE q.job_id=j.id AND q.state='processing'),CASE WHEN j.source_path='lumina://verification' THEN 'verification' WHEN j.job_kind='source_sync' THEN 'source_sync' WHEN j.source_path='lumina://maintenance' THEN 'protection' ELSE 'import' END FROM jobs j JOIN sources s ON s.id=j.source_id WHERE (j.source_path NOT LIKE 'lumina://%' OR j.source_path IN('lumina://verification','lumina://maintenance')) ORDER BY CASE WHEN j.state IN('queued','analyzing','consolidating','protecting','pausing','paused','canceling','ready','batch_pending','protection_pending','waiting_space','waiting_backup_space','backup_error','interrupted') THEN 0 ELSE 1 END,j.updated_at DESC LIMIT 200").map_err(|e|e.to_string())?;
     let rows = stmt
         .query_map([], |r| {
             Ok(JobOverview {
                 job_id: r.get(0)?,
+                operation: r.get(21)?,
                 source_name: r.get(1)?,
                 source_path: r.get(2)?,
                 state: r.get(3)?,
@@ -1415,64 +1462,21 @@ fn add_assets_to_album(
     Ok(BatchResult { affected })
 }
 #[tauri::command]
+fn apply_tags(
+    tag_names: Vec<String>,
+    asset_ids: Vec<String>,
+    state: State<AppState>,
+) -> Result<BatchResult, String> {
+    let ids = checked_ids(asset_ids)?;
+    tags::apply(&mut db(&current(&state)?)?, tag_names, ids)
+}
+#[tauri::command]
 fn apply_tag(
     tag_name: String,
     asset_ids: Vec<String>,
     state: State<AppState>,
 ) -> Result<BatchResult, String> {
-    let ids = checked_ids(asset_ids)?;
-    let name = tag_name.trim().to_lowercase();
-    if name.is_empty() || name.chars().count() > 60 {
-        return Err("Tag inválida".into());
-    }
-    let cfg = current(&state)?;
-    let mut conn = db(&cfg)?;
-    let tx = conn.transaction().map_err(|e| e.to_string())?;
-    let hierarchy = name
-        .split(['>', '/'])
-        .map(str::trim)
-        .filter(|part| !part.is_empty())
-        .collect::<Vec<_>>();
-    let parent_id = if hierarchy.len() > 1 {
-        let parent_name = hierarchy[..hierarchy.len() - 1].join(" > ");
-        let parent = Uuid::new_v4().to_string();
-        tx.execute(
-            "INSERT OR IGNORE INTO tags(id,name)VALUES(?1,?2)",
-            params![parent, parent_name],
-        )
-        .map_err(|e| e.to_string())?;
-        tx.query_row("SELECT id FROM tags WHERE name=?1", [parent_name], |row| {
-            row.get::<_, String>(0)
-        })
-        .optional()
-        .map_err(|e| e.to_string())?
-    } else {
-        None
-    };
-    let id = Uuid::new_v4().to_string();
-    tx.execute(
-        "INSERT OR IGNORE INTO tags(id,name,parent_id)VALUES(?1,?2,?3)",
-        params![id, name, parent_id],
-    )
-    .map_err(|e| e.to_string())?;
-    let tag_id: String = tx
-        .query_row("SELECT id FROM tags WHERE name=?1", [&name], |r| r.get(0))
-        .map_err(|e| e.to_string())?;
-    let mut affected = 0;
-    let mut inserted = Vec::new();
-    for asset in ids {
-        let changed=tx.execute("INSERT OR IGNORE INTO asset_tags(asset_id,tag_id)SELECT id,?2 FROM assets WHERE id=?1",params![asset,tag_id]).map_err(|e|e.to_string())? as i64;
-        if changed > 0 {
-            inserted.push(asset);
-        }
-        affected += changed;
-    }
-    if affected > 0 {
-        let action = serde_json::json!({"tagId":tag_id,"assetIds":inserted}).to_string();
-        tx.execute("INSERT INTO catalog_actions(id,kind,payload,undo_payload,state,created_at)VALUES(?1,'tag_batch',?2,?2,'applied',?3)",params![Uuid::new_v4().to_string(),action,Utc::now().to_rfc3339()]).map_err(|e|e.to_string())?;
-    }
-    tx.commit().map_err(|e| e.to_string())?;
-    Ok(BatchResult { affected })
+    apply_tags(vec![tag_name], asset_ids, state)
 }
 #[tauri::command]
 fn list_tags(state: State<AppState>) -> Result<Vec<TagInfo>, String> {
@@ -1594,9 +1598,7 @@ fn update_capture_date(
     state: State<AppState>,
 ) -> Result<BatchResult, String> {
     let ids = checked_ids(asset_ids)?;
-    let parsed = chrono::DateTime::parse_from_rfc3339(&captured_at)
-        .map_err(|_| "Data inválida; use data e hora completas".to_string())?
-        .to_rfc3339();
+    let parsed = metadata::normalize_capture_date(&captured_at)?;
     let cfg = current(&state)?;
     let mut conn = db(&cfg)?;
     let tx = conn.transaction().map_err(|e| e.to_string())?;
@@ -2317,10 +2319,16 @@ fn clear_thumbnail_cache(state: State<AppState>) -> Result<i64, String> {
 pub fn run() {
     diagnostics::start_session();
     let base = app_paths::local_data();
+    let global_catalog = Arc::new(global_catalog::Workspace::new(&base));
     let config_path = base.join("Lumina/library.json");
-    let mut config: Option<LibraryConfig> = fs::read(&config_path)
-        .ok()
-        .and_then(|b| serde_json::from_slice(&b).ok());
+    // A new global catalog never implicitly opens/migrates an old library.
+    let mut config: Option<LibraryConfig> = if global_catalog.is_configured() {
+        None
+    } else {
+        fs::read(&config_path)
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+    };
     let manager = jobs::JobManager::new();
     if let Some(cfg) = config.as_mut() {
         reconcile_config_from_catalog(&config_path, cfg);
@@ -2334,7 +2342,7 @@ pub fn run() {
         .and_then(|cfg| {
             library::LibraryLock::acquire(Path::new(&cfg.master_path), manager.instance_id()).ok()
         });
-    if configuration_ready {
+    if configuration_ready && library_lock.is_some() {
         if let Some(cfg) = config.as_ref() {
             let _ = jobs::JobManager::interrupt_running(cfg);
             let _ = manager.resume_background(cfg.clone());
@@ -2343,6 +2351,12 @@ pub fn run() {
         }
     }
     tauri::Builder::default()
+        .register_uri_scheme_protocol("lumina-global", |context, request| {
+            context
+                .app_handle()
+                .state::<Arc<global_catalog::Workspace>>()
+                .media_response(&request)
+        })
         .register_uri_scheme_protocol("lumina-thumb", |context, request| {
             let asset = request.uri().path().trim_start_matches('/');
             let response = || -> Result<Vec<u8>, String> {
@@ -2504,13 +2518,126 @@ pub fn run() {
             }
         })
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .manage(manager)
+        .manage(global_catalog)
+        .manage(desktop::Desktop::default())
         .manage(AppState {
+            maintenance: Arc::new(AtomicBool::new(false)),
             library: Mutex::new(config),
             config_path,
             library_lock: Mutex::new(library_lock),
         })
         .invoke_handler(tauri::generate_handler![
+            desktop::desktop_status,
+            desktop::hide_desktop,
+            desktop::show_desktop,
+            desktop::quit_desktop,
+            global_catalog::global_catalog_status,
+            global_catalog::create_global_catalog,
+            global_catalog::register_global_source,
+            global_catalog::list_global_sources,
+            global_catalog::start_global_inventory,
+            global_catalog::pause_global_inventory,
+            global_catalog::list_global_contents,
+            global_catalog::global_content_locations,
+            global_catalog::prepare_global_preview,
+            global_catalog::release_global_preview,
+            global_catalog::review::global_review,
+            global_catalog::review::change_global_review,
+            global_catalog::review::undo_global_review,
+            global_catalog::review::index_global_review,
+            global_catalog::review::global_review_history,
+            global_catalog::groups::list_global_captures,
+            global_catalog::groups::global_capture,
+            global_catalog::groups::preview_global_batch,
+            global_catalog::groups::change_global_batch,
+            global_catalog::groups::organize_global_capture,
+            global_catalog::archive::register_global_archive,
+            global_catalog::archive::global_archive_volumes,
+            global_catalog::archive::set_global_source_area,
+            global_catalog::archive::create_global_plan,
+            global_catalog::archive::start_global_plan,
+            global_catalog::archive::list_global_plans,
+            global_catalog::archive::global_plan_items,
+            global_catalog::library_view::global_library_options,
+            global_catalog::geography::global_library_geography,
+            global_catalog::library_view::list_global_library,
+            global_catalog::library_view::global_library_detail,
+            global_catalog::library_view::save_global_tag,
+            global_catalog::library_view::save_global_album,
+            global_catalog::library_view::set_global_device_alias,
+            global_catalog::library_view::edit_global_library,
+            global_catalog::version_organization::global_version_organization,
+            global_catalog::version_organization::edit_global_version_organization,
+            global_catalog::burst_evidence::global_burst_evidence,
+            global_catalog::burst_evidence::dismiss_global_burst_suggestion,
+            global_catalog::video_evidence::start_global_video_comparison,
+            global_catalog::video_evidence::start_global_video_index,
+            global_catalog::video_evidence::resume_global_video_analysis,
+            global_catalog::video_evidence::global_video_report,
+            global_catalog::video_evidence::global_video_jobs,
+            global_catalog::backup_service::global_catalog_backup_status,
+            global_catalog::backup_service::set_global_catalog_backup_settings,
+            global_catalog::backup_service::start_global_catalog_backup,
+            global_catalog::backup_service::resume_global_catalog_backup,
+            global_catalog::backup_service::abandon_global_catalog_backup,
+            global_catalog::catalog_backup::create_global_catalog_backup,
+            global_catalog::catalog_backup::list_global_catalog_backups,
+            global_catalog::catalog_backup::verify_global_catalog_backup,
+            global_catalog::drive_setup::global_drive_setup,
+            global_catalog::drive_setup::import_global_drive_client,
+            global_catalog::drive_auth::connect_global_drive,
+            global_catalog::drive_auth::cancel_global_drive_login,
+            global_catalog::drive_auth::refresh_global_drive_account,
+            global_catalog::drive_auth::disconnect_global_drive,
+            global_catalog::drive_transfer::create_global_drive_run,
+            global_catalog::drive_transfer::start_global_drive_run,
+            global_catalog::drive_transfer::list_global_drive_runs,
+            global_catalog::drive_transfer::global_drive_run_items,
+            global_catalog::drive_recovery::global_recovery_candidates,
+            global_catalog::drive_recovery::create_global_recovery,
+            global_catalog::drive_recovery::start_global_recovery,
+            global_catalog::drive_recovery::list_global_recoveries,
+            global_catalog::drive_recovery::global_recovery_items,
+            global_catalog::recovery_adoption::prepare_global_adoption,
+            global_catalog::recovery_adoption::list_global_adoptions,
+            global_catalog::recovery_adoption::global_adoption_items,
+            global_catalog::recovery_adoption::global_recovered_archives,
+            global_catalog::recovery_adoption::start_global_adoption,
+            global_catalog::version_proposals::global_version_proposal,
+            global_catalog::curation_queue::global_curation_queue,
+            global_catalog::curation_queue::preview_global_curation,
+            global_catalog::curation_queue::approve_global_curation,
+            global_catalog::metadata_merge::global_metadata_merge_proposal,
+            global_catalog::metadata_merge::merge_global_metadata,
+            global_catalog::metadata_merge::undo_global_metadata_merge,
+            global_catalog::version_proposals::replace_global_version,
+            global_catalog::integrity::global_maintenance_status,
+            global_catalog::integrity::set_global_maintenance,
+            global_catalog::integrity::start_global_integrity,
+            global_catalog::integrity::resume_global_integrity,
+            global_catalog::integrity::global_integrity_items,
+            global_catalog::notices::global_task_notices,
+            global_catalog::notices::read_global_task_notices,
+            global_catalog::cleanup::create_global_cleanup,
+            global_catalog::catalog_restore::prepare_global_catalog_restore,
+            global_catalog::catalog_restore::approve_global_catalog_restore,
+            global_catalog::catalog_restore::pending_global_catalog_restore,
+            global_catalog::catalog_restore::cancel_global_catalog_restore,
+            global_catalog::source_discovery::create_global_discovery,
+            global_catalog::source_discovery::resume_global_discovery,
+            global_catalog::source_discovery::list_global_discoveries,
+            global_catalog::source_discovery::global_discovery_folders,
+            global_catalog::metadata_edits::global_metadata_state,
+            global_catalog::metadata_edits::change_global_metadata,
+            global_catalog::work_settings::global_work_settings,
+            global_catalog::work_settings::set_global_work_settings,
+            global_catalog::cleanup::resume_global_cleanup,
+            global_catalog::cleanup::list_global_cleanup_reports,
+            global_catalog::cleanup::global_cleanup_entries,
+            global_catalog::cleanup::export_global_cleanup,
+            global_catalog::cleanup::reveal_global_cleanup_entry,
             get_library,
             get_library_startup_status,
             update_backup_path,
@@ -2563,6 +2690,7 @@ pub fn run() {
             delete_album,
             add_assets_to_album,
             apply_tag,
+            apply_tags,
             list_tags,
             list_people,
             create_person,
@@ -2613,10 +2741,13 @@ pub fn run() {
             get_thumbnail_repair_progress,
             clear_thumbnail_cache
         ])
+        .setup(desktop::setup)
+        .on_window_event(desktop::window_event)
         .build(tauri::generate_context!())
         .expect("erro ao iniciar Lumina")
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
+                desktop::stopped(app);
                 discovery_work::cancel();
                 let manager = app.state::<jobs::JobManager>();
                 let _ = manager.shutdown(std::time::Duration::from_secs(2));
@@ -2627,6 +2758,31 @@ pub fn run() {
 
 #[cfg(test)]
 mod protocol_tests {
+    #[test]
+    fn activity_keeps_verification_distinct_from_imports_and_cache_maintenance() {
+        let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        let cfg = crate::models::LibraryConfig {
+            id: "l".into(),
+            name: "test".into(),
+            master_path: root.to_string_lossy().into(),
+            backup_path: "backup".into(),
+            created_at: chrono::Utc::now().to_rfc3339(),
+        };
+        let conn = super::db(&cfg).unwrap();
+        conn.execute("INSERT INTO sources(id,name,path,volume_label)VALUES('s','Maintenance','lumina://maintenance','internal')",[]).unwrap();
+        for (id, path, stage) in [
+            ("verify", "lumina://verification", "verification"),
+            ("thumb", "lumina://thumbnails", "thumbnail"),
+        ] {
+            conn.execute("INSERT INTO jobs(id,source_id,source_path,state,stage,created_at,updated_at)VALUES(?1,'s',?2,'queued',?3,'2026-01-01','2026-01-01')",rusqlite::params![id,path,stage]).unwrap();
+        }
+        let jobs = super::job_overviews(&cfg).unwrap();
+        assert_eq!(jobs.len(), 1);
+        assert_eq!(jobs[0].operation, "verification");
+        assert_eq!(jobs[0].job_id, "verify");
+        drop(conn);
+        std::fs::remove_dir_all(root).unwrap();
+    }
     #[cfg(windows)]
     use super::normalize_shell_path;
     use super::{

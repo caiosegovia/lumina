@@ -31,11 +31,18 @@ import {
   X,
 } from "lucide-react";
 import { api } from "./api";
+import { globalApi, type GlobalStatus } from "./globalApi";
+import GlobalSources from "./GlobalSources";
+import CatalogRestoreWorkspace from "./CatalogRestoreWorkspace";
 import Gallery, { MediaThumb, openGalleryWithFilters } from "./Gallery";
 import ActivityCenter from "./ActivityCenter";
+import ModalFrame from "./ModalFrame";
+import { copyEvidenceLabel } from "./jobState";
+import LibraryHealthIndicator from "./LibraryHealthIndicator";
+import { waitForJob } from "./jobObserver";
 import Discovery from "./Discovery";
 import TechnicalFailures from "./TechnicalFailures";
-import { isJobPollingFast, jobBucket } from "./jobState";
+import { isJobPollingFast, jobBucket, jobCompletionMessage, jobStateLabel, jobStageLabels } from "./jobState";
 import "./gallery.css";
 import { formatBytes, formatDate } from "./format";
 import type {
@@ -78,8 +85,29 @@ const nav = [
 document.title = "Lumina Ready";
 void api.signalReady();
 export default function App() {
+  const [entry, setEntry] = useState<"legacy" | "global">();
+  const [catalog, setCatalog] = useState<GlobalStatus | null>(null);
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let live = true;
+    setError("");
+    globalApi.status().then(next => {
+      if (live) { setCatalog(next); setEntry(next ? "global" : "legacy"); }
+    }).catch(e => { if (live) setError(String(e)); });
+    return () => { live = false; };
+  }, [retry]);
+  if (error) return <main className="global-app"><div role="alert"><h1>Não foi possível abrir o catálogo</h1><p>{error}</p><button onClick={() => setRetry(n => n + 1)}>Tentar novamente</button></div><CatalogRestoreWorkspace/></main>;
+  if (!entry) return <div className="splash"><LoaderCircle className="spin" />Abrindo o Lumina…</div>;
+  if (entry === "global") return <GlobalSources initial={catalog} back={catalog ? undefined : () => setEntry("legacy")} />;
+  return <LegacyApp onSources={() => setEntry("global")} />;
+}
+
+function LegacyApp({ onSources }: { onSources: () => void }) {
   const [library, setLibrary] = useState<LibraryConfig | null | undefined>(),
     [startup, setStartup] = useState<LibraryStartupStatus>(),
+    [startupError, setStartupError] = useState(""),
+    [startupRetry, setStartupRetry] = useState(0),
     [view, setView] = useState<View>("dashboard"),
     [importOpen, setImportOpen] = useState(false),
     [jobId, setJobId] = useState<string>(),
@@ -105,11 +133,15 @@ export default function App() {
     return () => media?.removeEventListener?.("change", apply);
   }, [theme]);
   useEffect(() => {
+    let live = true;
+    setStartupError("");
     Promise.all([api.getLibrary(), api.libraryStartupStatus()]).then(([configured, status]) => {
+      if(!live)return;
       setLibrary(configured);
       setStartup(status);
-    });
-  }, []);
+    }).catch(error=>{if(live)setStartupError(String(error));});
+    return()=>{live=false;};
+  }, [startupRetry]);
   useEffect(()=>{
     const error=(event:ErrorEvent)=>{if(event.message?.startsWith("ResizeObserver loop"))return;void api.recordClientError("frontend_error",event.message||"Erro não identificado")};
     const rejection=(event:PromiseRejectionEvent)=>void api.recordClientError("unhandled_rejection",event.reason instanceof Error?event.reason.message:String(event.reason));
@@ -144,7 +176,7 @@ export default function App() {
                 j.state === "ready"
                   ? `Análise de ${j.sourceName} pronta para revisão`
                   : j.state === "completed"
-                    ? `Importação de ${j.sourceName} concluída`
+                    ? jobCompletionMessage(j)
                     : `Falha no trabalho de ${j.sourceName}`,
               );
             previous.current.set(j.jobId, j.state);
@@ -161,6 +193,7 @@ export default function App() {
     schedule();
     return () => {live=false;clearTimeout(timer)};
   }, [library]);
+  if (startupError) return <div className="splash"><div role="alert"><h1>Não foi possível abrir a biblioteca</h1><p>{startupError}</p><p>Confira se as unidades estão conectadas e tente novamente.</p><button onClick={()=>setStartupRetry(value=>value+1)}>Tentar novamente</button></div></div>;
   if (library === undefined || startup === undefined)
     return (
       <div className="splash">
@@ -169,8 +202,10 @@ export default function App() {
       </div>
     );
   if (!library || startup.state === "needs_repair")
-    return <Onboarding initial={library || undefined} issues={startup.issues} done={(next) => { setLibrary(next); setStartup({state:"ready",issues:[]}); }} />;
+    return <Onboarding onSources={onSources} initial={library || undefined} issues={startup.issues} done={(next) => { setLibrary(next); setStartup({state:"ready",issues:[]}); }} />;
   const openJob = (id: string) => {
+      const job=jobs.find(item=>item.jobId===id);
+      if(job && ((job.operation&&job.operation!=="import")||job.sourcePath.startsWith("lumina://"))) {setView("activity");return;}
       setJobId(id);
       setImportOpen(true);
     },
@@ -194,17 +229,19 @@ export default function App() {
         >
           <Plus /> Nova importação
         </button>
+        <button disabled={active > 0} onClick={onSources} title={active > 0 ? "Conclua ou cancele os trabalhos pendentes antes de abrir o novo catálogo." : "Analisar fontes antes de centralizar"}>Organizar pelas fontes</button>
         <nav>
           {nav.map((n) => (
             <button
               key={n.id}
+              aria-label={n.label}
               className={view === n.id ? "active" : ""}
               onClick={() => setView(n.id)}
             >
               <n.icon />
               <span>{n.label}</span>
               {n.id === "activity" && active > 0 && (
-                <b className="nav-count">{active}</b>
+                <b className="nav-count" aria-hidden="true">{active}</b>
               )}
             </button>
           ))}
@@ -226,8 +263,7 @@ export default function App() {
               <button className={theme === "system" ? "active" : ""} aria-pressed={theme === "system"} onClick={() => setTheme("system")} aria-label="Seguir tema do Windows" title="Seguir Windows"><Monitor /></button>
               <button className={theme === "dark" ? "active" : ""} aria-pressed={theme === "dark"} onClick={() => setTheme("dark")} aria-label="Usar tema escuro" title="Tema escuro"><Moon /></button>
             </div>
-            <i className="status-dot" />
-            Biblioteca saudável
+            <LibraryHealthIndicator revision={jobs.map(job=>`${job.jobId}:${job.state}`).join("|")} open={()=>setView("protection")}/>
           </div>
         </header>
         <JobBar jobs={jobs} open={openJob} />
@@ -242,6 +278,7 @@ export default function App() {
             jobs={jobs}
             openJob={openJob}
             refreshJobs={()=>jobsLoader.current()}
+            libraryChanged={setLibrary}
           />
         </section>
       </main>
@@ -265,7 +302,7 @@ export default function App() {
     </div>
   );
 }
-function Onboarding({ done, initial, issues=[] }: { done: (x: LibraryConfig) => void; initial?:LibraryConfig; issues?:string[] }) {
+function Onboarding({ done, initial, issues=[], onSources }: { done: (x: LibraryConfig) => void; initial?:LibraryConfig; issues?:string[]; onSources: () => void }) {
   const [form, setForm] = useState({
       name: initial?.name || "Minha biblioteca",
       master: initial?.masterPath || "",
@@ -297,6 +334,8 @@ function Onboarding({ done, initial, issues=[] }: { done: (x: LibraryConfig) => 
         <p className="eyebrow">SEU ACERVO, FINALMENTE SOB CONTROLE</p>
         <h1>Encontre, organize e proteja cada memória.</h1>
         <p>Consolide fotos e vídeos sem alterar as fontes.</p>
+        <button className="primary" onClick={onSources}><HardDrive /> Começar pelas fontes</button>
+        <p>Analise pastas e encontre cópias idênticas sem configurar acervo ou réplica.</p>
         <div className="trust-list">
           <span>
             <CheckCircle2 />
@@ -335,45 +374,8 @@ function Onboarding({ done, initial, issues=[] }: { done: (x: LibraryConfig) => 
     </div>
   );
 }
-const stageText = (stage: string, state?: string) =>
-  state === "queued"
-    ? "Aguardando para começar"
-    : state === "paused"
-      ? "Trabalho pausado"
-      : state === "ready"
-        ? "Análise pronta para revisar"
-        : (
-            {
-              discovery: "Procurando fotos e vídeos",
-              validation: "Verificando os arquivos",
-              metadata: "Identificando datas e câmeras",
-              hashing: "Comparando com sua biblioteca",
-              deduplication: "Organizando os resultados",
-              copying: "Copiando novos arquivos com segurança",
-              thumbnail: "Preparando a galeria",
-              backup: "Criando a cópia de proteção",
-              backing_up: "Finalizando a cópia de proteção",
-              sync_inventory: "Preparando atualização da fonte",
-              sync_reconcile: "Comparando fonte e catálogo",
-              completed: "Trabalho concluído",
-            } as Record<string, string>
-          )[stage] || "Processando suas mídias";
-const stateText = (state: string) =>
-  (
-    ({
-      queued: "Na fila",
-      analyzing: "Em análise",
-      consolidating: "Importando",
-      pausing: "Pausando",
-      paused: "Pausado",
-      canceling: "Cancelando",
-      canceled: "Cancelado",
-      ready: "Pronto para revisar",
-      interrupted: "Interrompido",
-      failed: "Com erro",
-      completed: "Concluído",
-    }) as Record<string, string>
-  )[state] || state;
+const stageText = (stage:string,state?:string) => state==="queued"?"Aguardando para começar":state==="paused"?"Trabalho pausado":state==="ready"?"Análise pronta para revisar":jobStageLabels[stage]||"Processando suas mídias";
+const stateText = (state:string) => jobStateLabel[state] || "Estado não reconhecido";
 const elapsedText = (start: string, end: string) => {
   const minutes = Math.floor(
     Math.max(0, new Date(end).getTime() - new Date(start).getTime()) / 60000,
@@ -424,6 +426,7 @@ function Content({
   jobs,
   openJob,
   refreshJobs,
+  libraryChanged,
 }: {
   view: View;
   navigate: (view: View) => void;
@@ -431,6 +434,7 @@ function Content({
   jobs: JobOverview[];
   openJob: (x: string) => void;
   refreshJobs:()=>Promise<void>;
+  libraryChanged:(library:LibraryConfig)=>void;
 }) {
   if (view === "library") return <Gallery />;
   if (view === "discover") return <Discovery navigate={navigate} />;
@@ -440,7 +444,7 @@ function Content({
   if (view === "albums") return <Albums navigate={navigate} />;
   if (view === "activity")
     return <ActivityCenter jobs={jobs} openJob={openJob} refreshJobs={refreshJobs} />;
-  if (view === "protection") return <Protection />;
+  if (view === "protection") return <Protection changed={libraryChanged} />;
   return <Dashboard onImport={onImport} navigate={navigate} />;
 }
 function ReviewCenter({ navigate }: { navigate: (view: View) => void }) {
@@ -525,7 +529,7 @@ function Dashboard({ onImport,navigate }: { onImport: () => void;navigate:(view:
     api.dashboard().then(snapshot=>{if(live)setS(snapshot)}).catch(error=>live&&setRefreshError(String(error)));
     return()=>{live=false};
   }, []);
-  if (!s) return <LoaderCircle className="spin" />;
+  if (!s) return refreshError ? <section className="notice error" role="alert"><h2>Não foi possível carregar a visão geral</h2><p>{refreshError}</p><button disabled={updating} onClick={refresh}>{updating?"Tentando novamente…":"Tentar novamente"}</button></section> : <div role="status"><LoaderCircle className="spin"/> Carregando visão geral…</div>;
   const coverage = (s.protected / Math.max(1, s.totalAssets)) * 100,
     storage=s.storage,
     recentMonths=[...s.months.slice(0,12)].reverse(),maxMonth=Math.max(1,...recentMonths.map(value=>value.bytes)),
@@ -1033,15 +1037,16 @@ function Albums({navigate}:{navigate:(view:View)=>void}) {
         ))}
       </div>
       <section className="tag-manager"><header><div><h3>Tags</h3><p>Crie e aplique tags selecionando arquivos na galeria. Aqui você pode administrar as classificações existentes.</p></div><button onClick={()=>navigate("library")}><Tags/> Ir para a galeria</button></header><div>{tags.map(tag=><span key={tag.id}><button onClick={async()=>{const name=prompt("Novo nome da tag",tag.name);if(name){await api.renameTag(tag.id,name);setTags(await api.tags())}}}>{tag.name} · {tag.assetCount}</button><button aria-label={`Excluir tag ${tag.name}`} onClick={async()=>{if(confirm(`Remover a tag ${tag.name} do catálogo?`)){await api.deleteTag(tag.id);setTags(current=>current.filter(item=>item.id!==tag.id))}}}><X/></button></span>)}</div></section>
-      <section className="tag-manager people-manager"><h3><UserRound/> Pessoas</h3><p>Identidades organizadas somente no catálogo local. Selecione mídias na galeria para associá-las; nenhum dado é enviado para a nuvem.</p><button onClick={async()=>{const name=prompt("Nome da pessoa");if(name){await api.createPerson(name);setPeople(await api.people())}}}><Plus/>Adicionar pessoa</button><div>{people.map(person=><span key={person.id}><button>{person.name} · {person.assetCount}</button><button aria-label={`Excluir pessoa ${person.name}`} onClick={async()=>{if(confirm(`Remover ${person.name} do índice local? As mídias não serão alteradas.`)){await api.deletePerson(person.id);setPeople(await api.people())}}}><X/></button></span>)}</div></section>
+      <section className="tag-manager people-manager"><h3><UserRound/> Pessoas</h3><p>Cadastro manual de nomes no catálogo local. A associação às mídias ainda não está disponível nesta versão; nenhum dado é enviado para a nuvem.</p><button onClick={async()=>{const name=prompt("Nome da pessoa");if(name){await api.createPerson(name);setPeople(await api.people())}}}><Plus/>Adicionar pessoa</button><div>{people.map(person=><span key={person.id}><button>{person.name} · {person.assetCount}</button><button aria-label={`Excluir pessoa ${person.name}`} onClick={async()=>{if(confirm(`Remover ${person.name} do índice local? As mídias não serão alteradas.`)){await api.deletePerson(person.id);setPeople(await api.people())}}}><X/></button></span>)}</div></section>
     </>
   );
 }
-function Protection() {
+function Protection({changed}:{changed:(library:LibraryConfig)=>void}) {
   const [result, setResult] = useState(""),
     [config, setConfig] = useState<LibraryConfig>(),
     [backup, setBackup] = useState(""),
     [master, setMaster] = useState(""),
+    [migrating, setMigrating] = useState(false),
     [thumbnailHealth, setThumbnailHealth] = useState<ThumbnailAudit>(),
     [repairing, setRepairing] = useState(false),
     [repairProgress,setRepairProgress]=useState<ThumbnailRepairProgress>(),
@@ -1219,11 +1224,14 @@ function Protection() {
           </div>
           <button
             onClick={async () => {
+              try {
               const next = await api.updateBackupPath(backup);
               setConfig(next);
+              changed(next);
               setResult(
                 "Destino da réplica atualizado; itens pendentes foram preservados.",
               );
+              } catch(error) {setResult(String(error));}
             }}
           >
             Salvar réplica
@@ -1247,7 +1255,7 @@ function Protection() {
             </button>
           </div>
           <button
-            disabled={master === config?.masterPath}
+            disabled={migrating || master === config?.masterPath}
             onClick={async () => {
               if (
                 !confirm(
@@ -1255,14 +1263,19 @@ function Protection() {
                 )
               )
                 return;
+              setMigrating(true);setResult("Migração em andamento. Aguarde a cópia e a verificação; o acervo anterior será preservado.");
+              try {
               const m = await api.migrateMaster(master);
               setResult(
                 `Migração concluída: ${m.processedItems} arquivos verificados. O acervo anterior foi preservado.`,
               );
-              setConfig((await api.getLibrary()) || undefined);
+              const next=await api.getLibrary();
+              setConfig(next || undefined);
+              if(next){setMaster(next.masterPath);changed(next);}
+              }catch(error){setResult(String(error));}finally{setMigrating(false);}
             }}
           >
-            Migrar com verificação
+            {migrating?"Migrando e verificando…":"Migrar com verificação"}
           </button>
         </article>
       </div>
@@ -1280,7 +1293,7 @@ function Recovery() {
   const j = jobs[0];
   if (!j) return null;
   return (
-    <div className="modal-backdrop">
+    <ModalFrame label="Trabalho interrompido" onClose={()=>setJobs([])}>
       <div className="modal">
         <h2>Uma importação foi interrompida</h2>
         <p>{j.sourcePath}</p>
@@ -1305,7 +1318,7 @@ function Recovery() {
           </button>
         </div>
       </div>
-    </div>
+    </ModalFrame>
   );
 }
 function ImportWizard({
@@ -1329,22 +1342,28 @@ function ImportWizard({
     [progress, setProgress] = useState<JobProgress>(),
     [error, setError] = useState(""),
     [activeJob, setActiveJob] = useState<string>();
+  const observer = useRef(new AbortController());
+  useEffect(()=>{observer.current=new AbortController();return()=>observer.current.abort();},[]);
   useEffect(() => {
     if (!activeJob || !("__TAURI_INTERNALS__" in window)) return;
     let stop: (() => void) | undefined;
+    let live = true;
     listen<JobProgress>(
       "job-progress",
-      (e) => e.payload.jobId === activeJob && setProgress(e.payload),
-    ).then((x) => (stop = x));
-    return () => stop?.();
+      (e) => live && e.payload.jobId === activeJob && setProgress(e.payload),
+    ).then((unlisten) => {if(live)stop=unlisten;else unlisten();}).catch(error=>{if(live)setError(String(error));});
+    return () => {live=false;stop?.();};
   }, [activeJob]);
   const loadReview = async (id: string) => {
-    setSummary(await api.importSummary(id));
-    setPlan(await api.storagePlan(id));
+    const [summary,plan]=await Promise.all([api.importSummary(id),api.storagePlan(id)]);
+    if(observer.current.signal.aborted)return;
+    setSummary(summary);
+    setPlan(plan);
     setStep("summary");
   };
   const hydrate = async (id: string) => {
     const p = await api.jobProgress(id);
+    if(observer.current.signal.aborted)return;
     setProgress(p);
     if (["ready", "waiting_space", "batch_pending"].includes(p.state)) {
       await loadReview(id);
@@ -1378,18 +1397,13 @@ function ImportWizard({
   useEffect(() => {
     if (!initialJobId) return;
     setActiveJob(initialJobId);
-    hydrate(initialJobId);
-    const timer = setInterval(() => hydrate(initialJobId), 1000);
-    return () => clearInterval(timer);
+    let live=true;
+    let timer:ReturnType<typeof setTimeout>;
+    const poll=async()=>{try{await hydrate(initialJobId);}catch(error){if(live)setError(String(error));}finally{if(live)timer=setTimeout(poll,1000);}};
+    void poll();
+    return () => {live=false;clearTimeout(timer);};
   }, [initialJobId]);
-  const wait = async (id: string, states: string[]) => {
-    for (;;) {
-      const p = await api.jobProgress(id);
-      setProgress(p);
-      if (states.includes(p.state)) return p;
-      await new Promise((r) => setTimeout(r, 250));
-    }
-  };
+  const wait = (id: string, states: string[]) => waitForJob(id,states,observer.current.signal,setProgress);
   const choose = async () => {
     const selected = await api.chooseFolder();
     if (!selected) return;
@@ -1408,11 +1422,13 @@ function ImportWizard({
     localStorage.setItem("lumina:last-source", path);
     try {
       const id = await api.startAnalysis(path, name.trim() || "Nova fonte");
+      if(observer.current.signal.aborted)return;
       setActiveJob(id);
       const p = await wait(id, ["ready", "failed", "canceled"]);
       if (p.state !== "ready") throw Error(p.state);
       await loadReview(id);
     } catch (e) {
+      if(observer.current.signal.aborted)return;
       setError(String(e));
       setStep("source");
     }
@@ -1451,6 +1467,7 @@ function ImportWizard({
     setStep("progress");
     try {
       await api.startConsolidation(summary.jobId);
+      if(observer.current.signal.aborted)return;
       const p = await wait(summary.jobId, [
         "completed",
         "protection_pending",
@@ -1471,6 +1488,7 @@ function ImportWizard({
         setError("O espaço disponível mudou. A análise foi preservada.");
       } else throw Error(p.state === "canceled" ? "JOB_CANCELED" : p.state);
     } catch (e) {
+      if(observer.current.signal.aborted)return;
       setError(
         String(e).includes("JOB_CANCELED")
           ? "Importação cancelada. Arquivos já verificados permanecem seguros e o histórico foi preservado."
@@ -1482,17 +1500,24 @@ function ImportWizard({
   const protect = async () => {
     if (!summary) return;
     setStep("progress");
+    try {
     await api.startProtection(summary.jobId);
+    if(observer.current.signal.aborted)return;
     const p = await wait(summary.jobId, [
       "completed",
       "backup_error",
       "waiting_backup_space",
       "canceled",
+      "failed",
     ]);
     if (p.state === "completed") setStep("done");
     else {
       setProgress(p);
       setStep("protection");
+    }
+    } catch(error) {
+      if(observer.current.signal.aborted)return;
+      setError(String(error));setStep("protection");
     }
   };
   const control = async (action: "paused" | "running" | "canceled") =>
@@ -1500,7 +1525,7 @@ function ImportWizard({
     percent = Math.round(progress?.overallPercent || 0),
     stagePercent = Math.round(progress?.stagePercent || 0);
   return (
-    <div className="modal-backdrop">
+    <ModalFrame label="Importação de mídia" onClose={close}>
       <div className="modal">
         <button
           aria-label="Fechar importação"
@@ -1706,10 +1731,10 @@ function ImportWizard({
             <p>{progress?.currentFile}</p>
             <div className="state-grid">
               <span>
-                Acervo: <strong>{progress?.libraryState}</strong>
+                Acervo: <strong>{copyEvidenceLabel(progress?.libraryState)}</strong>
               </span>
               <span>
-                Backup: <strong>{progress?.backupState}</strong>
+                Réplica: <strong>{copyEvidenceLabel(progress?.backupState)}</strong>
               </span>
             </div>
             <div className="modal-actions">
@@ -1732,13 +1757,13 @@ function ImportWizard({
             <p className="eyebrow">ACERVO CONSOLIDADO</p>
             <h2>As mídias já estão disponíveis na galeria.</h2>
             <p>
-              A cópia de proteção é independente. Você pode iniciá-la agora ou
-              continuar navegando.
+              A réplica é uma etapa separada. Outra pasta no mesmo disco não
+              protege contra falha física. Você pode iniciá-la agora ou continuar navegando.
             </p>
             {progress?.state === "waiting_backup_space" && (
               <p className="error">
-                A réplica está sem espaço. O acervo-mestre permanece seguro e a
-                fila foi preservada.
+                A réplica está sem espaço. A cópia no acervo e a fila foram
+                preservadas.
               </p>
             )}
             <div className="modal-actions">
@@ -1766,6 +1791,6 @@ function ImportWizard({
           </div>
         )}
       </div>
-    </div>
+    </ModalFrame>
   );
 }

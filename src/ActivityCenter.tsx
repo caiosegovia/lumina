@@ -3,22 +3,9 @@ import { AlertTriangle, CheckCircle2, ChevronDown, Clock3, FileDown, Pause, Play
 import { api } from "./api";
 import { formatBytes, formatDate } from "./format";
 import type { BackgroundWorkStatus, ImportEvent, JobOverview } from "./types";
-import { heartbeatLabel, jobBucket, jobHeartbeat, jobNextStep, jobStateLabel } from "./jobState";
+import { heartbeatLabel, jobBucket, jobHeartbeat, jobNextStep, jobStateLabel, jobOperationLabel, jobStageLabels as stageLabel } from "./jobState";
 import "./activity.css";
 
-const stageLabel: Record<string, string> = {
-  discovery: "Inventariando pastas", inventory:"Inventário rápido", confirmation:"Confirmando conteúdo", metadata: "Identificando datas e câmeras",
-  validation: "Verificando os arquivos", hashing: "Comparando com sua biblioteca",
-  technical_enrichment: "Organizando formatos e detalhes técnicos",
-  deduplication: "Organizando os resultados", copying: "Copiando com segurança",
-  thumbnail: "Preparando a galeria", backup: "Criando a cópia de proteção",
-  verification: "Conferindo a integridade da réplica", verification_error: "Revisando falhas da réplica",
-  backing_up: "Finalizando a cópia de proteção", ready: "Análise pronta",
-  space_check: "Espaço insuficiente para continuar",
-  protection_pending:"Acervo pronto; proteção pendente", backup_space_check:"Aguardando espaço na réplica",
-  completed: "Importação concluída",
-  sync_inventory:"Preparando atualização da fonte",sync_reconcile:"Comparando fonte e catálogo"
-};
 
 function elapsed(job: JobOverview) {
   const minutes = Math.floor(Math.max(0, new Date(job.updatedAt).getTime() - new Date(job.createdAt).getTime()) / 60000);
@@ -54,7 +41,7 @@ export default function ActivityCenter({ jobs, openJob, refreshJobs }: { jobs: J
     const timer = setInterval(load, 5000);
     return () => { live = false; clearInterval(timer); };
   }, []);
-  useEffect(() => { api.getLibrary().then(library => { if (!library) return; const master=library.masterPath.match(/^[A-Za-z]:/)?.[0].toUpperCase(),backup=library.backupPath.match(/^[A-Za-z]:/)?.[0].toUpperCase(); if(master&&master===backup)setStorageWarning(`O acervo e a réplica estão na mesma unidade ${master}. Isso reduz a velocidade e não protege contra falha física do disco.`); }); }, []);
+  useEffect(() => { api.getLibrary().then(library => { if (!library) return; const master=library.masterPath.match(/^[A-Za-z]:/)?.[0].toUpperCase(),backup=library.backupPath.match(/^[A-Za-z]:/)?.[0].toUpperCase(); if(master&&master===backup)setStorageWarning(`O acervo e a réplica estão na mesma unidade ${master}. Isso reduz a velocidade e não protege contra falha física do disco.`); }).catch(()=>setStorageWarning("Não foi possível conferir as unidades do acervo e da réplica.")); }, []);
   useEffect(() => { if (!notice) return; const id = setTimeout(() => setNotice(""), 4500); return () => clearTimeout(id); }, [notice]);
   useEffect(() => { const id=setInterval(()=>setClock(Date.now()),15_000); return()=>clearInterval(id); },[]);
 
@@ -65,6 +52,12 @@ export default function ActivityCenter({ jobs, openJob, refreshJobs }: { jobs: J
       await api.controlImport(job.jobId, action);
       setNotice(action === "paused" ? "Pausa solicitada" : action === "running" ? "Trabalho retomado" : "Cancelamento solicitado; aguardando a etapa atual encerrar com segurança");
     } catch (error) { setNotice(String(error)); } finally { setBusy(""); }
+  };
+  const resume = async (job:JobOverview, message:string) => {
+    setBusy(job.jobId+"resume");
+    try {await api.resumeJob(job.jobId);setNotice(message);}
+    catch(error){setNotice(`Não foi possível retomar: ${String(error)}`);}
+    finally{setBusy("");}
   };
   const protect = async (job: JobOverview) => {
     setBusy(job.jobId + "protect");
@@ -86,12 +79,13 @@ export default function ActivityCenter({ jobs, openJob, refreshJobs }: { jobs: J
 
   const card = (job: JobOverview, compact = false) => {
     const heartbeat=jobHeartbeat(job,clock);
+    const queueOperation=job.operation==="verification"||job.operation==="protection"||job.operation==="source_sync"||job.sourcePath==="lumina://verification"||job.sourcePath==="lumina://maintenance";
     return (
     <article className={`work-card state-${job.state} heartbeat-${heartbeat} ${compact ? "compact" : ""}`} key={job.jobId}>
       <div className="work-icon">{job.state === "completed" ? <CheckCircle2/> : job.state === "failed" ? <AlertTriangle/> : job.state === "canceled" ? <XCircle/> : <Clock3/>}</div>
       <div className="work-main">
-        <div className="work-title"><strong>{stageLabel[job.stage] || "Processando suas mídias"}</strong><span className={`work-state ${job.state}`}>{jobStateLabel[job.state] || job.state}</span></div>
-        <p>{job.sourceName}<span>•</span>{job.sourcePath}</p>
+        <div className="work-title"><strong>{job.state==="completed"?`${jobOperationLabel(job)} concluída`:stageLabel[job.stage] || jobOperationLabel(job)}</strong><span className={`work-state ${job.state}`}>{jobStateLabel[job.state] || "Estado não reconhecido"}</span></div>
+        <p>{job.sourceName}<span>•</span>{job.sourcePath.startsWith("lumina://")?jobOperationLabel(job):job.sourcePath}</p>
         {jobBucket(job.state)==="active"&&<div className="work-progress" role="progressbar" aria-label={`Progresso de ${job.sourceName}`} aria-valuenow={Math.round(job.overallPercent)}><i style={{ width: `${job.overallPercent}%` }}/></div>}
         <div className="work-meta"><span>{formatBytes(job.processedBytes)} de {formatBytes(job.totalBytes)}</span><span>{Math.round(job.overallPercent)}%</span><span>{job.bytesPerSecond?`${formatBytes(job.bytesPerSecond)}/s · ${eta(job.estimatedSecondsRemaining)}`:`${job.processedItems.toLocaleString("pt-BR")} de ${job.totalItems.toLocaleString("pt-BR")} arquivos`}</span><span>{job.state==="completed"?elapsed(job):formatDate(job.updatedAt)}</span></div>
         <p className="work-next">{jobNextStep(job)}</p>
@@ -101,11 +95,11 @@ export default function ActivityCenter({ jobs, openJob, refreshJobs }: { jobs: J
       <div className="work-actions">
         {["analyzing", "consolidating", "protecting"].includes(job.state) && <button disabled={!!busy} onClick={() => act(job, "paused")}><Pause/>Pausar</button>}
         {job.state === "paused" && <button disabled={!!busy} onClick={() => act(job, "running")}><Play/>Retomar</button>}
-        {job.state === "interrupted" && <button disabled={!!busy} onClick={async () => { setBusy(job.jobId); try { await api.resumeJob(job.jobId); setNotice("Trabalho retomado"); } finally { setBusy(""); } }}><Play/>Retomar</button>}
-        {["queued", "analyzing", "consolidating", "paused"].includes(job.state) && <button className="subtle-danger" disabled={!!busy} onClick={() => act(job, "canceled")}>Cancelar</button>}
-        {job.state === "canceled" && <button onClick={async () => { await api.resumeJob(job.jobId); setNotice("Nova tentativa iniciada"); }}><RotateCcw/>Tentar novamente</button>}
-        {(job.state==="failed"||job.state==="backup_error")&&job.failed>0&&<button disabled={!!busy} onClick={async()=>{setBusy(job.jobId+"retry");try{const count=await api.retryFailed(job.jobId);setNotice(`${count} itens reenviados para processamento`)}catch(error){setNotice(String(error))}finally{setBusy("")}}}><RotateCcw/>Reprocessar falhas</button>}
-        <button className="secondary" disabled={!!busy} onClick={() => job.state === "protection_pending" ? protect(job) : openJob(job.jobId)}>{job.state === "waiting_space" ? "Resolver espaço" : job.state === "ready" ? "Revisar" : job.state === "protection_pending" ? "Proteger agora" : job.state === "waiting_backup_space" ? "Resolver réplica" : "Detalhes"}</button>
+        {job.state === "interrupted" && <button disabled={!!busy} onClick={() => resume(job,"Trabalho retomado")}><Play/>Retomar</button>}
+        {["queued", "analyzing", "consolidating", "protecting", "paused"].includes(job.state) && <button className="subtle-danger" disabled={!!busy} onClick={() => act(job, "canceled")}>Cancelar</button>}
+        {job.state === "canceled" && <button disabled={!!busy} onClick={() => resume(job,"Nova tentativa iniciada")}><RotateCcw/>Tentar novamente</button>}
+        {(job.state==="failed"||job.state==="backup_error")&&(queueOperation||job.failed>0)&&<button disabled={!!busy} onClick={async()=>{setBusy(job.jobId+"retry");try{if(queueOperation){await api.resumeJob(job.jobId);setNotice("Operação reenviada para continuar a etapa pendente")}else{const count=await api.retryFailed(job.jobId);setNotice(`${count} itens reenviados para processamento`)}}catch(error){setNotice(String(error))}finally{setBusy("")}}}><RotateCcw/>Reprocessar falhas</button>}
+        {(job.operation&&job.operation!=="import")||job.sourcePath.startsWith("lumina://")?<details className="verification-details"><summary>Detalhes da operação</summary><p>{jobNextStep(job)}</p><p>{jobOperationLabel(job)}: {job.processedItems} de {job.totalItems} arquivos processados · {job.failed} falhas.</p></details>:(<button className="secondary" disabled={!!busy} onClick={() => job.state === "protection_pending" ? protect(job) : openJob(job.jobId)}>{job.state === "waiting_space" ? "Resolver espaço" : job.state === "ready" ? "Revisar" : job.state === "protection_pending" ? "Proteger agora" : job.state === "waiting_backup_space" ? "Resolver réplica" : "Detalhes"}</button>)}
       </div>
     </article>
   )};

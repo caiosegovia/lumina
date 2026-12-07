@@ -6,6 +6,35 @@ pub struct VolumeIdentity {
     pub label: String,
 }
 
+/// A root's identity must survive a drive-letter change. Keep native path
+/// components/case; do not merge names on case-sensitive Windows directories.
+#[cfg(windows)]
+pub fn relative_path(path: &Path) -> Result<std::path::PathBuf, String> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::GetVolumePathNameW;
+    let input = path
+        .as_os_str()
+        .encode_wide()
+        .chain(Some(0))
+        .collect::<Vec<_>>();
+    let mut buffer = vec![0u16; 32768];
+    if unsafe { GetVolumePathNameW(input.as_ptr(), buffer.as_mut_ptr(), buffer.len() as u32) } == 0
+    {
+        return Err(std::io::Error::last_os_error().to_string());
+    }
+    let end = buffer.iter().position(|v| *v == 0).unwrap_or(buffer.len());
+    let mount = std::fs::canonicalize(String::from_utf16_lossy(&buffer[..end]))
+        .map_err(|e| e.to_string())?;
+    path.strip_prefix(mount)
+        .map(std::path::Path::to_path_buf)
+        .map_err(|e| e.to_string())
+}
+
+#[cfg(not(windows))]
+pub fn relative_path(path: &Path) -> Result<std::path::PathBuf, String> {
+    Ok(path.to_path_buf())
+}
+
 #[cfg(windows)]
 pub fn identify(path: &Path) -> Result<VolumeIdentity, String> {
     use std::os::windows::ffi::OsStrExt;

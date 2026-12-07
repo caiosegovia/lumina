@@ -23,6 +23,7 @@ pub struct JobManager {
     inner: Arc<Inner>,
 }
 struct Inner {
+    submissions: Mutex<()>,
     instance_id: String,
     active: Mutex<Option<String>>,
     active_changed: Condvar,
@@ -57,6 +58,14 @@ struct WorkerGuard {
     job: String,
 }
 
+const MAINTENANCE: &str = "_library_migration";
+pub struct MaintenanceGuard(JobManager);
+impl Drop for MaintenanceGuard {
+    fn drop(&mut self) {
+        self.0.release(MAINTENANCE);
+    }
+}
+
 impl WorkerGuard {
     fn new(manager: JobManager, cfg: LibraryConfig, job: String) -> Self {
         Self { manager, cfg, job }
@@ -76,6 +85,7 @@ impl JobManager {
     pub fn new() -> Self {
         Self {
             inner: Arc::new(Inner {
+                submissions: Mutex::new(()),
                 instance_id: Uuid::new_v4().to_string(),
                 active: Mutex::new(None),
                 active_changed: Condvar::new(),
@@ -96,6 +106,14 @@ impl JobManager {
         asset: String,
         priority: i64,
     ) -> Result<(), String> {
+        let activity = self
+            .inner
+            .active
+            .lock()
+            .map_err(|_| "Gerenciador indisponível")?;
+        if activity.as_deref() == Some(MAINTENANCE) {
+            return Ok(());
+        }
         if self.inner.shutting_down.load(Ordering::Acquire) {
             return Err("O aplicativo esta encerrando".into());
         }
@@ -175,6 +193,14 @@ impl JobManager {
         Ok(())
     }
     fn start_thumbnail_worker(&self, cfg: LibraryConfig) -> Result<(), String> {
+        let activity = self
+            .inner
+            .active
+            .lock()
+            .map_err(|_| "Gerenciador indisponível")?;
+        if activity.as_deref() == Some(MAINTENANCE) {
+            return Ok(());
+        }
         if self
             .inner
             .thumbnail_worker_active
@@ -515,6 +541,7 @@ impl JobManager {
         path: String,
         name: String,
     ) -> Result<String, String> {
+        let _submission = self.begin_submission()?;
         *self
             .inner
             .library
@@ -538,6 +565,7 @@ impl JobManager {
         cfg: LibraryConfig,
         source_id: String,
     ) -> Result<String, String> {
+        let _submission = self.begin_submission()?;
         if self.has_active() {
             return Err("Aguarde o trabalho atual terminar antes de sincronizar".into());
         }
@@ -571,6 +599,7 @@ impl JobManager {
         Ok(())
     }
     pub fn start_consolidation(&self, cfg: LibraryConfig, job: String) -> Result<(), String> {
+        let _submission = self.begin_submission()?;
         *self
             .inner
             .library
@@ -602,6 +631,7 @@ impl JobManager {
         Ok(())
     }
     pub fn start_protection(&self, cfg: LibraryConfig, job: String) -> Result<(), String> {
+        let _submission = self.begin_submission()?;
         *self
             .inner
             .library
@@ -657,6 +687,7 @@ impl JobManager {
         Ok(())
     }
     pub fn start_verification(&self, cfg: LibraryConfig) -> Result<String, String> {
+        let _submission = self.begin_submission()?;
         let job = engine::queue_verification(&cfg)?;
         if self.has_active() {
             return Ok(job);
@@ -685,6 +716,7 @@ impl JobManager {
         Ok(())
     }
     pub fn start_format_enrichment(&self, cfg: LibraryConfig) -> Result<String, String> {
+        let _submission = self.begin_submission()?;
         let job = engine::queue_format_enrichment(&cfg)?;
         if self.has_active() {
             return Ok(job);
@@ -698,6 +730,51 @@ impl JobManager {
             .lock()
             .map(|x| x.is_some())
             .unwrap_or(true)
+    }
+    fn begin_submission(&self) -> Result<std::sync::MutexGuard<'_, ()>, String> {
+        let guard = self
+            .inner
+            .submissions
+            .lock()
+            .map_err(|_| "Gerenciador indisponível")?;
+        if self
+            .inner
+            .active
+            .lock()
+            .map_err(|_| "Gerenciador indisponível")?
+            .as_deref()
+            == Some(MAINTENANCE)
+        {
+            return Err(
+                "Aguarde a migração do acervo terminar antes de iniciar outro trabalho".into(),
+            );
+        }
+        Ok(guard)
+    }
+    pub fn reserve_maintenance(&self) -> Result<MaintenanceGuard, String> {
+        let _submission = self
+            .inner
+            .submissions
+            .lock()
+            .map_err(|_| "Gerenciador indisponível")?;
+        let mut active = self
+            .inner
+            .active
+            .lock()
+            .map_err(|_| "Gerenciador indisponível")?;
+        if active.is_some()
+            || self.inner.thumbnail_worker_active.load(Ordering::Acquire)
+            || self
+                .inner
+                .thumbnail_dispatcher_active
+                .load(Ordering::Acquire)
+        {
+            return Err(
+                "Aguarde os trabalhos e previews terminarem antes de migrar o acervo".into(),
+            );
+        }
+        *active = Some(MAINTENANCE.into());
+        Ok(MaintenanceGuard(self.clone()))
     }
     /// Keeps durable work moving even if a worker exits between releasing its
     /// lease and dispatching the next catalog item. The database remains the
@@ -786,7 +863,7 @@ impl JobManager {
             [&now],
         )
         .map_err(|e| e.to_string())?;
-        conn.execute("UPDATE jobs SET state='interrupted',interruption_reason='Aplicativo encerrado durante o processamento',instance_id=NULL,lease_expires_at=NULL,heartbeat_at=?1,updated_at=?1 WHERE state IN('queued','analyzing','consolidating','protecting','pausing','paused','canceling') AND source_path NOT LIKE 'lumina://%'",[now]).map_err(|e|e.to_string())?;
+        conn.execute("UPDATE jobs SET state='interrupted',interruption_reason='Aplicativo encerrado durante o processamento',instance_id=NULL,lease_expires_at=NULL,heartbeat_at=?1,updated_at=?1 WHERE state IN('queued','analyzing','consolidating','protecting','pausing','paused','canceling') AND (source_path NOT LIKE 'lumina://%' OR source_path IN('lumina://verification','lumina://maintenance'))",[now]).map_err(|e|e.to_string())?;
         Ok(())
     }
     pub fn recoverable(cfg: &LibraryConfig) -> Result<Vec<RecoverableJob>, String> {
@@ -878,6 +955,17 @@ pub fn emit_progress(app: tauri::AppHandle, cfg: LibraryConfig, job: String) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn migration_reservation_excludes_workers_and_releases_on_failure() {
+        let manager = super::JobManager::new();
+        let permit = manager.reserve_maintenance().unwrap();
+        assert!(manager.has_active());
+        assert!(manager.reserve("another-job").is_err());
+        assert!(manager.begin_submission().is_err());
+        drop(permit);
+        assert!(!manager.has_active());
+        assert!(manager.begin_submission().is_ok());
+    }
     use super::*;
     #[test]
     fn discard_removes_only_job_owned_temporaries() {
@@ -951,9 +1039,13 @@ mod tests {
         .unwrap();
         conn.execute("INSERT INTO jobs(id,source_id,source_path,state,stage,created_at,updated_at)VALUES('j','s','source','analyzing','validation',?1,?1)",[&now]).unwrap();
         conn.execute("INSERT INTO work_queue(job_id,kind,state,created_at,updated_at)VALUES('j','verification','processing',?1,?1)",[&now]).unwrap();
+        conn.execute("INSERT INTO jobs(id,source_id,source_path,state,stage,created_at,updated_at)VALUES('verify','s','lumina://verification','protecting','verification',?1,?1),('protect','s','lumina://maintenance','protecting','backup',?1,?1)",[&now]).unwrap();
         drop(conn);
         JobManager::interrupt_running(&cfg).unwrap();
         assert_eq!(JobManager::recoverable(&cfg).unwrap().len(), 1);
+        let states = catalog::open(&master.join(".lumina/catalog.sqlite")).unwrap();
+        assert_eq!(states.query_row("SELECT COUNT(*) FROM jobs WHERE id IN('verify','protect') AND state='interrupted'",[],|row|row.get::<_,i64>(0)).unwrap(),2);
+        drop(states);
         let conn = catalog::open(&master.join(".lumina/catalog.sqlite")).unwrap();
         assert_eq!(
             conn.query_row("SELECT state FROM work_queue WHERE job_id='j'", [], |row| {

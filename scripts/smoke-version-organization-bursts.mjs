@@ -1,0 +1,56 @@
+// Native regression using synthetic media and an isolated profile only.
+import {expect} from '@playwright/test';
+import {spawnSync} from 'node:child_process';
+import {mkdirSync,readFileSync,writeFileSync,readdirSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {join,resolve} from 'node:path';
+import assert from 'node:assert/strict';
+export async function exerciseVersionOrganizationAndBursts({page,invoke,root,audit}){
+ const visual=(await invoke('list_global_sources')).find(s=>s.name==='Synthetic visual cases');assert(visual);
+ const versions=(await invoke('list_global_contents',{sourceId:visual.id,after:0,duplicatesOnly:false})).items;
+ const scene=versions.find(c=>c.filename==='scene.png'),crop=versions.find(c=>c.filename==='crop.png');
+ const revision=async id=>(await invoke('global_review',{contentId:id,after:0,otherId:null})).revision;
+ for(const c of versions)await invoke('change_global_review',{change:{expectedRevision:await revision(c.id),contentId:c.id,decision:'preserve'}});
+ const plan=await invoke('create_global_plan',{sourceId:visual.id});await expect.poll(async()=>(await invoke('list_global_plans',{sourceId:visual.id})).find(p=>p.id===plan)?.state,{timeout:30000}).toBe('ready');await invoke('start_global_plan',{id:plan,approve:true});await expect.poll(async()=>(await invoke('list_global_plans',{sourceId:visual.id})).find(p=>p.id===plan)?.state,{timeout:30000}).toBe('completed');
+ const tag=await invoke('save_global_tag',{name:'QA shared tag',id:null,parentId:null});
+ const album=await invoke('save_global_album',{name:'QA version album',rules:null});
+ const capture=await invoke('global_capture',{contentId:scene.id,after:0,burstAfter:0});
+ await invoke('edit_global_library',{change:{expectedRevision:await revision(scene.id),captureIds:[capture.id],action:'add_tag',tagId:tag}});
+ await page.reload();await page.getByRole('button',{name:/Synthetic visual cases.*Análise concluída/}).click();await page.getByRole('button',{name:'Biblioteca',exact:true}).click();
+ await page.locator('.library-card button').filter({hasText:scene.filename}).click();
+ await page.getByRole('group',{name:'Versões preservadas na biblioteca'}).getByRole('button',{name:crop.filename,exact:true}).click();
+ let panel=page.getByRole('region',{name:`Organização da versão ${crop.filename}`});await expect(panel).toContainText('Herdada da captura');
+ await panel.getByRole('button',{name:'Remover desta versão',exact:true}).click();await expect(panel).toContainText('Removida nesta versão');
+ assert.equal((await invoke('global_version_organization',{contentId:scene.id})).tags[0].effective,true);
+ assert.equal((await invoke('global_version_organization',{contentId:crop.id})).tags[0].effective,false);
+ await panel.getByLabel('Álbum para esta versão').selectOption(album);await panel.getByRole('button',{name:'Adicionar esta versão ao álbum'}).click();await expect(panel).toContainText('Incluída nesta versão');
+ await audit('version-organization');await panel.screenshot({path:join(root,'version-organization-detail.png')});await page.setViewportSize({width:780,height:1050});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await panel.scrollIntoViewIfNeeded();await page.screenshot({path:join(root,'version-organization-780.png')});await page.setViewportSize({width:1400,height:1050});
+ const filter={text:'',favorites:false,hasGps:false,tagId:tag};
+ assert.equal((await invoke('list_global_library',{request:{after:0,filter,albumId:album}})).items.length,0);
+ await panel.getByRole('button',{name:'Usar regra da captura'}).first().click();await expect(panel).toContainText('Herdada da captura');
+ assert.equal((await invoke('list_global_library',{request:{after:0,filter,albumId:album}})).items.length,1);
+ await page.getByRole('button',{name:'Desfazer última organização'}).click();await expect(panel).toContainText('Removida nesta versão');
+ await page.reload();await page.locator('.library-card button').filter({hasText:scene.filename}).click();await page.getByRole('group',{name:'Versões preservadas na biblioteca'}).getByRole('button',{name:crop.filename,exact:true}).click();panel=page.getByRole('region',{name:`Organização da versão ${crop.filename}`});await expect(panel).toContainText('Removida nesta versão');await expect(panel).toContainText('Incluída nesta versão');
+ const sourcePath=join(root,'burst-source');mkdirSync(sourcePath);
+ const run=(tool,args)=>{const result=spawnSync(resolve(`src-tauri/tools/${tool}.exe`),args,{windowsHide:true,encoding:'utf8',timeout:30000});assert.equal(result.status,0,result.stderr);};
+ run('ffmpeg',['-v','error','-nostdin','-f','lavfi','-i','testsrc2=size=160x120:rate=5','-frames:v','6','-threads','1','-q:v','2',join(sourcePath,'burst-%d.jpg')]);
+ const names=readdirSync(sourcePath).filter(n=>n.endsWith('.jpg')).sort();for(let i=0;i<names.length;i++)run('exiftool',['-overwrite_original','-DateTimeOriginal=2025:05:01 12:00:00',`-SubSecTimeOriginal=${100+i*100}`,'-Make=QA','-Model=QA Camera','-SerialNumber=QA-Body',join(sourcePath,names[i])]);
+ const hashes=()=>names.map(n=>createHash('sha256').update(readFileSync(join(sourcePath,n))).digest('hex'));const before=hashes();
+ const source=await invoke('register_global_source',{path:sourcePath,name:'Synthetic fractional bursts'});await invoke('start_global_inventory',{sourceId:source,resumeId:null});await expect.poll(async()=>(await invoke('list_global_sources')).find(s=>s.id===source)?.run?.state,{timeout:30000}).toBe('completed');
+ let after=0;do{const index=await invoke('index_global_review',{after});if(index.next==null)break;after=index.next;}while(true);
+ const contents=(await invoke('list_global_contents',{sourceId:source,after:0,duplicatesOnly:false})).items;let pair;
+ for(let i=0;i<contents.length&&!pair;i++)for(let j=i+1;j<contents.length;j++){const e=await invoke('global_burst_evidence',{left:contents[i].id,right:contents[j].id});if(e.status==='suggested'){pair=[contents[i],contents[j],e];break;}}
+ assert(pair,'Generated EXIF subsecond sequence must yield a conservative suggestion');const [left,right,evidence]=pair;assert(evidence.reasons.some(r=>r.includes('Frações de segundo')));
+ await page.reload();await page.getByRole('button',{name:/Synthetic fractional bursts.*Análise concluída/}).click();await page.getByRole('button',{name:'Inventário de arquivos',exact:true}).click();await page.locator('button.global-content').filter({hasText:left.filename}).click();await page.getByRole('button',{name:'Escolher outro arquivo para comparar'}).click();await page.locator('button.global-content').filter({hasText:right.filename}).click();
+ let dialog=page.getByRole('dialog',{name:'Comparar versões'});let burst=dialog.getByRole('region',{name:'Sugestão de sequência de fotos'});await expect(burst).toContainText('Possível burst');await burst.getByRole('button',{name:'Dispensar sugestão de burst'}).click();await expect(burst).toContainText('Sugestão de burst dispensada');
+ await dialog.getByRole('button',{name:'Fechar comparação',exact:true}).click();await page.reload();assert.equal((await invoke('global_burst_evidence',{left:right.id,right:left.id})).status,'rejected');
+ await page.locator('button.global-content').filter({hasText:left.filename}).click();await page.getByRole('button',{name:'Escolher outro arquivo para comparar'}).click();await page.locator('button.global-content').filter({hasText:right.filename}).click();dialog=page.getByRole('dialog',{name:'Comparar versões'});burst=dialog.getByRole('region',{name:'Sugestão de sequência de fotos'});await burst.getByRole('button',{name:'Reconsiderar sugestão de burst'}).click();await burst.getByRole('button',{name:'Conferir agrupamento deste par'}).click();await audit('burst-confirmation');await burst.screenshot({path:join(root,'burst-confirmation-detail.png')});
+ await page.setViewportSize({width:780,height:1050});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await burst.scrollIntoViewIfNeeded();await page.screenshot({path:join(root,'burst-confirmation-780.png')});await page.setViewportSize({width:1400,height:1050});
+ await burst.getByRole('button',{name:'Cancelar agrupamento'}).click();assert.equal((await invoke('global_capture',{contentId:left.id,after:0,burstAfter:0})).burst,null);
+ await burst.getByRole('button',{name:'Conferir agrupamento deste par'}).click();await burst.getByRole('button',{name:'Confirmar burst de duas capturas'}).click();await expect.poll(async()=>(await invoke('global_capture',{contentId:left.id,after:0,burstAfter:0})).burst?.captures.items.length).toBe(2);const grouped=await invoke('global_capture',{contentId:left.id,after:0,burstAfter:0});assert.equal(grouped.burst.preferred,grouped.id);
+ for(const c of [left,right])assert.equal((await invoke('global_review',{contentId:c.id,after:0,otherId:null})).decision,'preserve');await invoke('undo_global_review',{contentId:left.id,expectedRevision:grouped.revision});assert.equal((await invoke('global_review',{contentId:left.id,after:0,otherId:null})).decision,'pending');
+ await dialog.getByRole('button',{name:'Fechar comparação',exact:true}).click();
+ const reject=await invoke('dismiss_global_burst_suggestion',{left:left.id,right:right.id,expectedRevision:await revision(left.id),rejected:true});assert(reject);
+ const backup=await invoke('create_global_catalog_backup',{destination:null});const readable=readFileSync(join(backup.path,'organization.ndjson'),'utf8');for(const table of ['version_tags','version_albums','burst_rejections'])assert(readable.includes(`"table":"${table}"`));
+ assert.deepEqual(hashes(),before);writeFileSync(join(root,'version-organization-bursts.json'),JSON.stringify({passed:true,versionInheritanceAndExceptions:true,sameVersionSearch:true,undoAndPersistence:true,fractionalExifRead:true,dismissalPersists:true,manualConfirmationAndUndo:true,backupIncludesExceptions:true,sourceFilesUnchanged:true,comparedFiles:[left.filename,right.filename],versionFiles:[scene.filename,crop.filename],syntheticFiles:names.length,cloudOperations:0},null,2));
+}

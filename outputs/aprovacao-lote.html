@@ -1,0 +1,142 @@
+<div id="lumina-batch-review" class="viz-dotted-background">
+  <section class="lb-window" aria-label="Proposta de aprovação em lote no Lumina">
+    <header class="lb-header"><div><span class="lb-brand">Lumina</span><h2>Revisar plano da fonte</h2><p>Cartão da câmera · exemplo fictício</p></div></header>
+    <div class="lb-workspace">
+      <aside class="lb-list" aria-label="Sugestões e pendências da fonte">
+        <div class="lb-list-heading"><strong>O que entra neste lote</strong><span class="lb-muted">Marcar inclui; abrir mostra detalhes.</span></div>
+        <div data-groups></div>
+      </aside>
+      <section class="lb-detail" aria-label="Detalhe da sugestão selecionada">
+        <div><span class="lb-tag" data-kind></span><h3 data-title></h3><p class="lb-muted" data-count></p></div>
+        <div class="lb-reason"><strong>Por que esta sugestão?</strong><p data-reason></p></div>
+        <div class="lb-options" data-options></div>
+        <div class="lb-effect"><strong>Resultado proposto</strong><p data-effect></p></div>
+        <p class="lb-muted" data-status></p>
+      </section>
+    </div>
+    <footer class="lb-footer">
+      <div class="lb-summary" aria-live="polite"><strong data-total></strong><span data-bytes></span><span data-pending></span></div>
+      <div class="lb-actions"><button type="button" class="lb-primary cursor-interaction" data-approve>Aprovar escolhas do lote</button><button type="button" class="cursor-interaction" data-undo hidden>Desfazer</button></div>
+      <p class="lb-feedback" role="status" data-feedback>As escolhas serão aprovadas; a execução é a próxima etapa.</p>
+      <div class="lb-states"><span data-plan-state>Plano: aguardando aprovação</span><span>Cópia: não executada</span><span>Drive: não enviado</span></div>
+    </footer>
+  </section>
+</div>
+<style>
+#lumina-batch-review { padding:16px; color-scheme:light dark; }
+#lumina-batch-review .lb-window { --lb-paper:light-dark(#fcfbf7,#19231e); --lb-ink:light-dark(#1e2b26,#e8efeb); --lb-muted:light-dark(#4f6056,#a7b5ae); --lb-line:light-dark(#d9ddd8,#34423b); --lb-green:light-dark(#2c7257,#73bd98); --lb-on:light-dark(#fff,#102019); --lb-soft:light-dark(#e3f0e9,#223d31); --lb-stage:light-dark(#f0f2ed,#222e28); --lb-warn:light-dark(#704700,#f1cb82); background:var(--lb-paper); color:var(--lb-ink); border:1px solid var(--lb-line); border-radius:16px; font:14px/1.5 "Segoe UI",sans-serif; overflow-wrap:anywhere; }
+#lumina-batch-review * { box-sizing:border-box; }
+#lumina-batch-review [hidden] { display:none !important; }
+#lumina-batch-review h2, #lumina-batch-review h3, #lumina-batch-review p { margin:0; }
+#lumina-batch-review h2 { font-size:20px; font-weight:600; margin:4px 0; }
+#lumina-batch-review h3 { font-size:19px; font-weight:600; margin:10px 0 4px; }
+#lumina-batch-review button { font:inherit; color:var(--lb-ink); background:var(--lb-paper); border:1px solid var(--lb-line); border-radius:9px; padding:9px 12px; }
+#lumina-batch-review button:hover:not(:disabled) { background:var(--lb-soft); }
+#lumina-batch-review button:disabled { opacity:.55; cursor:not-allowed; }
+#lumina-batch-review button:focus-visible, #lumina-batch-review input:focus-visible { outline:3px solid var(--lb-green); outline-offset:3px; }
+#lumina-batch-review input { width:17px; height:17px; accent-color:var(--lb-green); flex-shrink:0; }
+#lumina-batch-review .lb-header { padding:18px 22px; padding-right:90px; border-bottom:1px solid var(--lb-line); }
+#lumina-batch-review .lb-header p, #lumina-batch-review .lb-muted { color:var(--lb-muted); font-size:12px; }
+#lumina-batch-review .lb-brand { color:var(--lb-green); font-weight:600; }
+#lumina-batch-review .lb-workspace { display:grid; grid-template-columns:290px minmax(0,1fr); }
+#lumina-batch-review .lb-list { padding:18px 12px; border-right:1px solid var(--lb-line); min-width:0; }
+#lumina-batch-review .lb-list-heading { display:grid; gap:3px; padding:0 6px 12px; }
+#lumina-batch-review [data-groups] { display:grid; gap:8px; }
+#lumina-batch-review .lb-row { display:grid; grid-template-columns:28px minmax(0,1fr); align-items:center; gap:4px; }
+#lumina-batch-review .lb-lot-check { display:flex; align-items:center; justify-content:center; min-height:44px; }
+#lumina-batch-review .lb-open { display:grid; gap:3px; text-align:left; min-width:0; }
+#lumina-batch-review .lb-open strong { font-weight:600; }
+#lumina-batch-review .lb-open span, #lumina-batch-review .lb-open small { font-size:12px; }
+#lumina-batch-review .lb-open[aria-pressed="true"] { background:var(--lb-soft); border-color:var(--lb-green); }
+#lumina-batch-review .lb-row.lb-blocked small { color:var(--lb-warn); }
+#lumina-batch-review .lb-detail { display:grid; gap:18px; align-content:start; min-width:0; padding:22px; }
+#lumina-batch-review .lb-tag { display:inline-block; background:var(--lb-soft); color:var(--lb-green); font-size:12px; border-radius:6px; padding:3px 8px; }
+#lumina-batch-review .lb-reason, #lumina-batch-review .lb-effect { display:grid; gap:5px; }
+#lumina-batch-review .lb-options { display:grid; gap:10px; }
+#lumina-batch-review .lb-option { display:grid; gap:6px; border:1px solid var(--lb-line); border-radius:10px; padding:12px 14px; background:var(--lb-paper); }
+#lumina-batch-review .lb-option.lb-kept { border-color:var(--lb-green); }
+#lumina-batch-review .lb-option label { display:flex; align-items:center; gap:9px; }
+#lumina-batch-review .lb-option small { color:var(--lb-muted); font-size:12px; }
+#lumina-batch-review .lb-current { background:var(--lb-stage); }
+#lumina-batch-review .lb-effect { border-top:1px solid var(--lb-line); padding-top:14px; }
+#lumina-batch-review .lb-footer { border-top:1px solid var(--lb-line); padding:18px 22px; display:grid; gap:12px; }
+#lumina-batch-review .lb-summary, #lumina-batch-review .lb-actions, #lumina-batch-review .lb-states { display:flex; flex-wrap:wrap; align-items:center; gap:8px 20px; }
+#lumina-batch-review .lb-summary span { color:var(--lb-muted); }
+#lumina-batch-review .lb-primary { background:var(--lb-green); color:var(--lb-on); border-color:var(--lb-green); }
+#lumina-batch-review .lb-primary:hover:not(:disabled) { background:var(--lb-green); }
+#lumina-batch-review .lb-feedback { color:var(--lb-muted); }
+#lumina-batch-review .lb-states { font-size:12px; color:var(--lb-muted); }
+@media(max-width:700px) { #lumina-batch-review .lb-workspace { grid-template-columns:1fr; } #lumina-batch-review .lb-list { border-right:0; border-bottom:1px solid var(--lb-line); } }
+@media(max-width:420px) { #lumina-batch-review { padding:6px; } #lumina-batch-review .lb-detail, #lumina-batch-review .lb-footer { padding:16px 12px; } #lumina-batch-review .lb-header { padding:16px 12px; padding-right:90px; } }
+</style>
+<script>
+(() => {
+  const root=document.getElementById('lumina-batch-review');
+  const groups=[
+    {id:'new',name:'2 arquivos novos',short:'Sem correspondência conhecida',kind:'Inclusão de conteúdos',count:'2 arquivos · 2 conteúdos',reason:'A análise fictícia não encontrou correspondências, suspeitas de versão ou falhas nesses dois arquivos.',effect:'Incluir os conteúdos escolhidos no plano. A execução aguardará a conferência dos destinos e da capacidade.',items:[{id:'n1',name:'IMG_6001.JPG',detail:'Foto original · 12 MB',mb:12},{id:'n2',name:'VID_6002.MP4',detail:'Vídeo original · 5 MB',mb:5}]},
+    {id:'exact',name:'Cópias idênticas',short:'3 origens · 1 conteúdo',kind:'Igualdade por conteúdo',count:'3 arquivos nas fontes · 1 conteúdo',reason:'Os três arquivos do exemplo têm o mesmo conteúdo confirmado. Os nomes e locais de origem continuam registrados.',effect:'Centralizar uma vez e proteger o conteúdo escolhido. As cópias nas fontes só entram no roteiro manual após as condições serem atendidas.',items:[{id:'e1',name:'IMG_4100.JPG',detail:'6000 × 4000 · 12 MB · 3 origens',mb:12}]},
+    {id:'edits',name:'Original e edição',short:'7 arquivos · 3 versões',kind:'Versões para preservar',count:'3 versões diferentes · 7 ocorrências',reason:'Neste exemplo, a versão editada possui ajustes identificados nos metadados. A redução reproduz o mesmo enquadramento; a sugestão é preservar original e edição.',effect:'Preservar as versões marcadas. A versão não escolhida continua registrada, com decisão distinta de uma cópia exata.',items:[{id:'o1',name:'Original da câmera',detail:'6000 × 4000 · 12 MB · 4 cópias idênticas',mb:12},{id:'o2',name:'Edição com ajustes Lightroom',detail:'4800 × 3200 · 8 MB · 2 cópias idênticas',mb:8},{id:'o3',name:'Redução para compartilhar',detail:'1280 × 853 · 0,5 MB · 1 origem',mb:.5}]},
+    {id:'burst',name:'Burst completo',short:'3 capturas · preservar todas',kind:'Sequência de capturas',count:'3 capturas diferentes · capa escolhível',reason:'As capturas da sequência têm valor próprio. Sua regra preserva todas e permite escolher apenas qual representa o conjunto.',effect:'Preservar as três capturas. Alterar a capa muda somente a apresentação do burst.',items:[{id:'b1',name:'IMG_7100.JPG',detail:'Primeira captura · 12 MB',mb:12},{id:'b2',name:'IMG_7101.JPG',detail:'Segunda captura · 12 MB',mb:12},{id:'b3',name:'IMG_7102.JPG',detail:'Terceira captura · 12 MB',mb:12}]},
+    {id:'upgrade',name:'Versão superior encontrada',short:'Substituição exige aprovação',kind:'Atualização de uma decisão',count:'1 versão já centralizada · 1 candidata nova',reason:'O exemplo considera uma relação sustentada entre a redução e o original encontrado depois. A comparação propõe atualizar a versão preferida; tamanho ou resolução isolados não seriam prova suficiente.',effect:'Depois da aprovação, copiar e conferir o novo original e sua proteção. A antiga poderá ser marcada como superada; sua retirada continua manual e ainda não libera espaço.',items:[{id:'u1',name:'Novo original proposto',detail:'6000 × 4000 · 12 MB · encontrado no cartão',mb:12}]},
+    {id:'uncertain',name:'Relação ainda duvidosa',short:'Fora do lote · avaliar depois',kind:'Revisão necessária',count:'2 capturas · evidência de relação insuficiente',reason:'As imagens deste exemplo são parecidas, mas ainda não há evidência suficiente para classificá-las como versões ou como burst.',effect:'Este caso permanece pendente, sem impedir os itens resolvidos de avançar. As escolhas da comparação individual poderão compor outro lote.',blocked:true,items:[]}
+  ];
+  const find=id=>groups.find(g=>g.id===id);
+  const defaults=()=>({active:'upgrade',included:['new','exact','edits','burst','upgrade'],choices:{new:['n1','n2'],exact:['e1'],edits:['o1','o2'],burst:['b1','b2','b3'],upgrade:['u1'],uncertain:[]},cover:'b2',approved:false});
+  let state=defaults(),previous=null;
+  function load(value){
+    const saved=value?.privateContent;
+    if(saved?.kind!=='lumina-batch-v1'||!find(saved.active))return;
+    const next=defaults();next.active=saved.active;
+    if(Array.isArray(saved.included))next.included=saved.included.filter(id=>find(id)&&!find(id).blocked);
+    for(const g of groups){if(Array.isArray(saved.choices?.[g.id]))next.choices[g.id]=saved.choices[g.id].filter(id=>g.items.some(item=>item.id===id));}
+    next.choices.burst=['b1','b2','b3'];
+    if(['b1','b2','b3'].includes(saved.cover))next.cover=saved.cover;
+    next.approved=saved.approved===true;state=next;
+  }
+  function save(){
+    const privateContent={kind:'lumina-batch-v1',...JSON.parse(JSON.stringify(state))};
+    const modelContent={example:'Proposta fictícia de aprovação em lote do Lumina',included:state.included,choices:state.choices,burstCover:state.cover,approved:state.approved};
+    const result=window.openai?.setWidgetState?.({modelContent,privateContent});result?.catch?.(()=>{});
+  }
+  function checkpoint(){previous=JSON.parse(JSON.stringify(state));state.approved=false;}
+  function totals(){
+    let count=0,mb=0;const invalid=[];
+    for(const id of state.included){const g=find(id),items=g.items.filter(item=>state.choices[id].includes(item.id));count+=items.length;mb+=items.reduce((sum,item)=>sum+item.mb,0);if(!items.length)invalid.push(g.name);}
+    return {count,mb,invalid,pending:groups.length-state.included.length};
+  }
+  const mbText=value=>`${value.toLocaleString('pt-BR',{maximumFractionDigits:1})} MB`;
+  function update(){
+    const t=totals();
+    root.querySelector('[data-total]').textContent=`${t.count} ${t.count===1?'conteúdo escolhido':'conteúdos escolhidos'}`;
+    root.querySelector('[data-bytes]').textContent=`${mbText(t.mb)} a copiar no exemplo`;
+    root.querySelector('[data-pending]').textContent=`${t.pending} ${t.pending===1?'caso fora do lote':'casos fora do lote'}`;
+    root.querySelector('[data-approve]').disabled=!t.count||t.invalid.length>0||state.approved;
+    root.querySelector('[data-undo]').hidden=!previous;
+    root.querySelector('[data-plan-state]').textContent=state.approved?'Plano: escolhas aprovadas':'Plano: aguardando aprovação';
+    root.querySelectorAll('[data-open]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.open===state.active)));
+    root.querySelectorAll('[data-row-state]').forEach(el=>{const id=el.dataset.rowState;el.textContent=find(id).blocked?'Revisão necessária':state.included.includes(id)?(state.approved?'Escolhas aprovadas':'Sugestão incluída'):'Fora deste lote';});
+    root.querySelectorAll('[data-include]').forEach(input=>{input.checked=state.included.includes(input.dataset.include);});
+    root.querySelector('[data-status]').textContent=find(state.active).blocked?'Estado: pendente de avaliação':state.included.includes(state.active)?(state.approved?'Estado: escolhas aprovadas; execução pendente':'Estado: sugestão incluída; aguardando aprovação'):'Estado: retirado deste lote; escolhas mantidas';
+    if(t.invalid.length)root.querySelector('[data-feedback]').textContent=`Escolha uma versão em “${t.invalid.join(', ')}” ou retire o caso do lote.`;
+  }
+  function detail(){
+    const g=find(state.active);
+    root.querySelector('[data-kind]').textContent=g.kind;root.querySelector('[data-title]').textContent=g.name;
+    root.querySelector('[data-count]').textContent=g.count;root.querySelector('[data-reason]').textContent=g.reason;root.querySelector('[data-effect]').textContent=g.effect;
+    const prefix=g.id==='upgrade'?'<div class="lb-option lb-current"><strong>Atual: redução já no acervo</strong><small>1600 × 1067 · 2 MB · decisão anterior registrada</small></div>':'';
+    root.querySelector('[data-options]').innerHTML=prefix+g.items.map(item=>g.id==='burst'?`<div class="lb-option lb-kept"><strong>${item.name} · preservar</strong><small>${item.detail}</small><label class="cursor-interaction"><input type="radio" name="burst-cover" data-cover="${item.id}" ${state.cover===item.id?'checked':''}>Usar como capa</label></div>`:`<div class="lb-option ${state.choices[g.id].includes(item.id)?'lb-kept':''}"><label class="cursor-interaction"><input type="checkbox" data-choice="${item.id}" ${state.choices[g.id].includes(item.id)?'checked':''}><strong>${item.name}</strong></label><small>${item.detail}</small></div>`).join('');
+    root.querySelectorAll('[data-choice]').forEach(input=>input.addEventListener('change',()=>{checkpoint();const id=input.dataset.choice;state.choices[g.id]=input.checked?[...state.choices[g.id],id]:state.choices[g.id].filter(item=>item!==id);root.querySelector('[data-feedback]').textContent='Escolha alterada; o resumo foi atualizado para uma nova aprovação.';input.closest('.lb-option').classList.toggle('lb-kept',input.checked);update();save();}));
+    root.querySelectorAll('[data-cover]').forEach(input=>input.addEventListener('change',()=>{checkpoint();state.cover=input.dataset.cover;root.querySelector('[data-feedback]').textContent='Capa alterada; todas as capturas do burst continuam preservadas.';update();save();}));
+  }
+  function render(){
+    root.querySelector('[data-groups]').innerHTML=groups.map(g=>`<div class="lb-row ${g.blocked?'lb-blocked':''}"><label class="lb-lot-check cursor-interaction"><input type="checkbox" data-include="${g.id}" aria-label="Incluir ${g.name} no lote" ${g.blocked?'disabled':''}></label><button type="button" class="lb-open cursor-interaction" data-open="${g.id}" aria-pressed="false"><strong>${g.name}</strong><span>${g.short}</span><small data-row-state="${g.id}"></small></button></div>`).join('');
+    root.querySelectorAll('[data-open]').forEach(button=>button.addEventListener('click',()=>{state.active=button.dataset.open;detail();update();save();}));
+    root.querySelectorAll('[data-include]').forEach(input=>input.addEventListener('change',()=>{checkpoint();const id=input.dataset.include;state.included=input.checked?[...state.included,id]:state.included.filter(item=>item!==id);root.querySelector('[data-feedback]').textContent='Composição do lote alterada; confira o novo resumo.';update();save();}));
+    detail();update();
+  }
+  root.querySelector('[data-approve]').addEventListener('click',()=>{const t=totals();if(!t.count||t.invalid.length)return;checkpoint();state.approved=true;root.querySelector('[data-feedback]').textContent=`Aprovação registrada somente neste exemplo: ${t.count} conteúdos. A execução e a proteção continuam pendentes.`;update();save();});
+  root.querySelector('[data-undo]').addEventListener('click',()=>{if(!previous)return;state=previous;previous=null;render();root.querySelector('[data-feedback]').textContent='Última alteração desfeita no exemplo.';save();});
+  load(window.openai?.widgetState);render();
+  window.addEventListener('openai:set_globals',event=>{const incoming=event.detail?.globals?.widgetState;if(!incoming||incoming.privateContent?.kind!=='lumina-batch-v1')return;if(JSON.stringify(incoming.privateContent)===JSON.stringify({kind:'lumina-batch-v1',...state}))return;load(incoming);previous=null;render();});
+})();
+</script>

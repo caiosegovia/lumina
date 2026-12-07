@@ -1,7 +1,7 @@
 use sha2::{Digest, Sha256};
 use std::{
     fs::{self, File},
-    io::{Read, Write},
+    io::{Read, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
 };
 
@@ -92,6 +92,17 @@ pub fn sha256_cancel(
 ) -> Result<String, String> {
     crate::limits::ensure_supported_file(path)?;
     let mut file = File::open(path).map_err(|e| e.to_string())?;
+    sha256_handle(&mut file, cancel)
+}
+
+/// Hash the same read-only handle later used for playback, avoiding a second
+/// open of a path that may have been replaced in the meantime.
+pub fn sha256_handle(
+    file: &mut File,
+    cancel: Option<&crate::process::CancellationToken>,
+) -> Result<String, String> {
+    crate::limits::ensure_supported_size(file.metadata().map_err(|e| e.to_string())?.len())?;
+    file.seek(SeekFrom::Start(0)).map_err(|e| e.to_string())?;
     let mut hash = Sha256::new();
     let mut buffer = vec![0u8; 8 * 1024 * 1024];
     loop {

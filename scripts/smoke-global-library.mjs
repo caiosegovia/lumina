@@ -1,0 +1,87 @@
+import { expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import assert from "node:assert/strict";
+import { join } from "node:path";
+import { readFileSync, mkdirSync, existsSync } from "node:fs";
+
+export async function exerciseLibrary({page,invoke,root,original}) {
+ await page.getByRole("button",{name:"Biblioteca",exact:true}).click();
+ const library=page.getByRole("region",{name:"Biblioteca centralizada"});
+ const cards=library.locator(".library-card");await expect(cards).toHaveCount(6);
+ await library.getByText("Organizar tags, álbuns e nomes de equipamentos").click();
+ await library.getByLabel("Nome da tag").fill("Animais");await library.getByRole("button",{name:"Salvar tag",exact:true}).click();
+ await expect(library.getByLabel("Categoria ou tag").getByRole("option",{name:"Animais",exact:true})).toHaveCount(1);
+ const parent=(await invoke("global_library_options")).tags.find(t=>t.name==="Animais");
+ await library.getByLabel("Categoria mãe").selectOption(String(parent.id));await library.getByLabel("Nome da tag").fill("Pássaros");await library.getByRole("button",{name:"Salvar tag",exact:true}).click();
+ await expect(library.getByLabel("Categoria ou tag").getByRole("option",{name:"Animais → Pássaros",exact:true})).toHaveCount(1);
+ const tag=(await invoke("global_library_options")).tags.find(t=>t.name==="Pássaros");
+ await library.getByRole("checkbox",{name:`Selecionar na biblioteca ${original.filename}`,exact:true}).check();
+ await library.getByLabel("Tag para a seleção").selectOption(String(tag.id));await library.getByRole("button",{name:"Aplicar tag à seleção",exact:true}).click();
+ await expect.poll(async()=>(await invoke("list_global_library",{request:{after:0,filter:{text:"",favorites:false,hasGps:false,tagId:parent.id},albumId:null}})).items.length).toBe(1);
+ await library.getByRole("button",{name:"Marcar favoritas",exact:true}).click();
+ await expect.poll(async()=>(await invoke("list_global_library",{request:{after:0,filter:{text:"",favorites:true,hasGps:false},albumId:null}})).items.length).toBe(1);
+ await library.getByLabel("Nome do álbum ou coleção").fill("Viagem QA");await library.getByRole("button",{name:"Criar álbum manual",exact:true}).click();
+ await expect(library.getByLabel("Álbum para a seleção").getByRole("option",{name:"Viagem QA",exact:true})).toHaveCount(1);
+ const album=(await invoke("global_library_options")).albums.find(a=>a.name==="Viagem QA");
+ await library.getByLabel("Álbum para a seleção").selectOption(album.id);await library.getByRole("button",{name:"Adicionar ao álbum",exact:true}).click();
+ await expect.poll(async()=>(await invoke("list_global_library",{request:{after:0,filter:{text:"",favorites:false,hasGps:false},albumId:album.id}})).items.length).toBe(1);
+ await library.getByLabel("Categoria ou tag").selectOption(String(parent.id));await library.getByRole("button",{name:"Buscar na biblioteca",exact:true}).click();await expect(cards).toHaveCount(1);
+ await library.getByLabel("Nome do álbum ou coleção").fill("Animais QA");await library.getByRole("button",{name:"Salvar busca atual como coleção",exact:true}).click();
+ await expect(library.getByLabel("Álbum ou coleção").getByRole("option",{name:"Animais QA · filtros automáticos",exact:true})).toHaveCount(1);
+ await library.getByText("Organizar tags, álbuns e nomes de equipamentos").click();
+ await cards.getByRole("button").click();await expect(page.getByRole("img",{name:`Prévia de ${original.filename}`})).toBeVisible();
+ await expect(page.getByText("Fonte usada para a prévia: Acervo — Acervo QA",{exact:true})).toBeVisible();
+ await page.screenshot({path:join(root,"biblioteca-tags.png"),fullPage:true});
+ for(const theme of ["claro","escuro"]){
+  const name=theme==="claro"?"Usar tema claro":"Usar tema escuro";
+  if(await page.getByRole("button",{name}).count()) await page.getByRole("button",{name}).click();
+  const audit=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21aa"]).analyze();assert.equal(audit.violations.length,0,JSON.stringify(audit.violations.map(v=>({id:v.id,target:v.nodes.map(n=>n.target)}))));
+ }
+ await page.setViewportSize({width:780,height:1000});await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);await page.screenshot({path:join(root,"biblioteca-780.png"),fullPage:true});
+ await page.reload();await expect(page.getByRole("region",{name:"Biblioteca centralizada"}).locator(".library-card")).toHaveCount(6);
+ const persisted=await invoke("list_global_library",{request:{after:0,filter:{text:"",favorites:true,hasGps:false,tagId:parent.id},albumId:album.id}});assert.equal(persisted.items.length,1);
+ await page.setViewportSize({width:1500,height:1050});
+ await page.getByRole("button",{name:"Proteção e catálogo",exact:true}).click();
+ await page.getByRole("button",{name:"Criar backup versionado do catálogo",exact:true}).click();
+ const backupList=page.getByRole("region",{name:"Proteção do acervo"}).locator(".catalog-backup-list");await expect(backupList.getByRole("article")).toHaveCount(1);
+ await backupList.getByRole("button",{name:"Conferir este backup",exact:true}).click();await expect(page.getByText(/Pacote íntegro: 14 conteúdos identificados/)).toBeVisible();
+ const backup=(await invoke("list_global_catalog_backups"))[0];assert(backup);
+ const backupCheck=await invoke("verify_global_catalog_backup",{path:backup.path});assert.equal(backupCheck.captures,13);
+ assert(readFileSync(join(backup.path,"organization.ndjson"),"utf8").includes("Pássaros"));assert(!existsSync(join(backup.path,"credentials")));
+ const exported=join(root,"catalog-export");mkdirSync(exported);
+ await page.getByLabel("Pasta para exportação",{exact:true}).fill(exported);await page.getByRole("button",{name:"Exportar catálogo e organização",exact:true}).click();await expect(page.getByRole("status").filter({hasText:"Pacote exportado e conferido"})).toBeVisible();
+ const setup=await invoke("global_drive_setup");assert.equal(setup.appConfigured,false);assert.equal(setup.accountAuthorized,false);await expect(page.getByText("Conta ainda não conectada",{exact:true})).toBeVisible();await expect(page.getByRole("button",{name:"Conectar conta Google",exact:true})).toBeDisabled();
+ const protectionAudit=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21aa"]).analyze();assert.equal(protectionAudit.violations.length,0,JSON.stringify(protectionAudit.violations.map(v=>({id:v.id,target:v.nodes.map(n=>n.target)}))));
+ await page.screenshot({path:join(root,"protecao-catalogo.png"),fullPage:true});
+ const source=(await invoke("list_global_sources"))[0];
+ await page.getByRole("button",{name:new RegExp(source.name+".*Análise concluída")}).click();
+ await page.getByRole("button",{name:"Liberar espaço",exact:true}).click();
+ const cleanup=page.getByRole("region",{name:"Conferência para liberar espaço"});
+ await cleanup.getByRole("button",{name:"Conferir fonte e cópias",exact:true}).click();
+ await expect.poll(async()=>(await invoke("list_global_cleanup_reports",{sourceId:source.id}))[0]?.state,{timeout:30000}).toBe("completed");
+ const report=(await invoke("list_global_cleanup_reports",{sourceId:source.id}))[0];
+ assert.equal(report.eligible,0);assert(report.cloudPending>0);assert.equal(report.stale,false);
+ await expect(cleanup.getByText("Conferência concluída",{exact:true})).toBeVisible();
+ await expect(cleanup.getByRole("button",{name:"Exportar roteiro e pendências",exact:true})).toBeEnabled();
+ const cleanupExport=join(root,"cleanup-export");mkdirSync(cleanupExport);
+ const cleanupPackage=await invoke("export_global_cleanup",{id:report.id,destination:cleanupExport});
+ const exportedRows=readFileSync(join(cleanupPackage.path,"roteiro.ndjson"),"utf8").trim().split('\n').map(s=>JSON.parse(s));
+ assert.equal(exportedRows[0].report.eligible,0);assert.equal(exportedRows.filter(r=>r.type==='entry'&&r.entry.state==='eligible').length,0);
+ assert(existsSync(join(cleanupPackage.path,"LEIA-ME.txt")));assert(readFileSync(join(cleanupPackage.path,"roteiro.csv"),"utf8").includes("Falta cópia no Drive conferida"));
+ for(const theme of ["claro","escuro"]){
+  await page.getByRole("button",{name:`Usar tema ${theme}`}).click();
+  const audit=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21aa"]).analyze();assert.equal(audit.violations.length,0,JSON.stringify(audit.violations.map(v=>({id:v.id,target:v.nodes.map(n=>n.target)}))));
+  await page.screenshot({path:join(root,`conferencia-${theme}.png`),fullPage:true});
+ }
+ await page.setViewportSize({width:780,height:1000});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.screenshot({path:join(root,"conferencia-780.png"),fullPage:true});
+ await page.setViewportSize({width:1500,height:1050});
+ await cleanup.getByRole("button",{name:"Abrir proteção no Drive",exact:true}).click();
+ await expect(page.getByRole("region",{name:"Proteção do acervo"})).toBeVisible();
+ assert.equal((await invoke("list_global_drive_runs")).length,0);
+ await page.getByRole("button",{name:"Liberar espaço",exact:true}).click();
+ await expect(cleanup.getByText("Conferência concluída",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:/Todas as fontes analisadas.*Comparação global/}).click();
+ await expect(page.getByText(/Escolha um cartão, HD ou pasta na lista de Fontes/)).toBeVisible();
+ return {centralLibrary:true,hierarchicalTags:true,favorites:true,manualAlbums:true,smartCollections:true,organizationPersists:true,archivePreview:true,versionedCatalogBackup:true,readableExport:true,backupVerification:true,sourceCleanup:{scope:source.name,files:report.files,cloudPending:report.cloudPending,eligible:report.eligible,reportExport:true,sourceDeletion:false}};
+}

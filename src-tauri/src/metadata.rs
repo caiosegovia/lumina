@@ -4,6 +4,17 @@ use rusqlite::{params, OptionalExtension};
 use serde_json::Value;
 use std::{path::Path, time::Duration};
 
+pub fn normalize_capture_date(value: &str) -> Result<String, String> {
+    if let Ok(date) = chrono::NaiveDateTime::parse_from_str(value, "%Y-%m-%dT%H:%M:%S") {
+        return Ok(date.format("%Y-%m-%dT%H:%M:%S").to_string());
+    }
+    chrono::DateTime::parse_from_rfc3339(value)
+        .map(|date| date.to_rfc3339())
+        .map_err(|_| {
+            "Data inválida; informe data e hora completas e um offset válido, se conhecido".into()
+        })
+}
+
 fn text(value: &Value, keys: &[&str]) -> Option<String> {
     keys.iter().find_map(|key| {
         value.get(*key).and_then(|item| match item {
@@ -151,6 +162,18 @@ pub fn details(cfg: &crate::models::LibraryConfig, asset_id: &str) -> Result<Ass
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn manual_capture_dates_preserve_calendar_and_explicit_offset() {
+        assert_eq!(
+            super::normalize_capture_date("2020-01-02T23:30:00").unwrap(),
+            "2020-01-02T23:30:00"
+        );
+        assert_eq!(
+            super::normalize_capture_date("2020-01-02T23:30:00-03:00").unwrap(),
+            "2020-01-02T23:30:00-03:00"
+        );
+        assert!(super::normalize_capture_date("2020-02-30T23:30:00").is_err());
+    }
     use super::*;
     use image::{ImageBuffer, Rgb};
     use uuid::Uuid;

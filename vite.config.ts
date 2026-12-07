@@ -6,5 +6,7 @@ export default defineConfig({
   clearScreen: false,
   server: { port: 1420, strictPort: true, watch: { ignored: ["**/src-tauri/**", "**/artifacts/**"] } },
   envPrefix: ["VITE_", "TAURI_"],
-  test: { environment: "jsdom", setupFiles: ["./src/test-setup.ts"], css: true }
+  // Bound jsdom concurrency so long interaction tests keep their existing
+  // deadlines on Windows without competing with dozens of DOM environments.
+  test: { environment: "jsdom", setupFiles: ["./src/test-setup.ts"], css: true, maxWorkers: 2 }
 });

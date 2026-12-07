@@ -76,26 +76,11 @@ pub fn run(
     }
 
     let started_at = Utc::now().to_rfc3339();
-    let mut files = Vec::new();
-    let mut total_bytes = 0i64;
-    for entry in WalkDir::new(root)
-        .follow_links(false)
-        .into_iter()
-        .filter_map(Result::ok)
-        .filter(|entry| entry.file_type().is_file())
-    {
-        let extension = entry
-            .path()
-            .extension()
-            .and_then(|value| value.to_str())
-            .unwrap_or("")
-            .to_ascii_lowercase();
-        if crate::pipeline::MEDIA.contains(&extension.as_str()) {
-            let metadata = entry.metadata().map_err(|error| error.to_string())?;
-            total_bytes = total_bytes.saturating_add(metadata.len().min(i64::MAX as u64) as i64);
-            files.push((entry.path().to_path_buf(), extension, metadata));
-        }
-    }
+    let (files, _) =
+        crate::source_scan::collect_media(WalkDir::new(root).follow_links(false), cancel)?;
+    let total_bytes = files.iter().fold(0i64, |total, file| {
+        total.saturating_add(file.metadata.len().min(i64::MAX as u64) as i64)
+    });
     conn.execute("UPDATE jobs SET state='analyzing',stage='sync_reconcile',started_at=?2,total_items=?3,total_bytes=?4,processed_items=0,processed_bytes=0,updated_at=?2 WHERE id=?1",params![job,started_at,files.len() as i64,total_bytes]).map_err(|error|error.to_string())?;
     conn.execute("INSERT INTO source_sync_settings(source_id,last_started_at,last_state,last_error)VALUES(?1,?2,'running',NULL)ON CONFLICT(source_id)DO UPDATE SET last_started_at=excluded.last_started_at,last_state='running',last_error=NULL",params![source_id,started_at]).map_err(|error|error.to_string())?;
 
@@ -112,7 +97,12 @@ pub fn run(
         processed_bytes: 0,
     };
     let mut seen = HashSet::new();
-    for (path, extension, metadata) in files {
+    for crate::source_scan::ScannedFile {
+        path,
+        extension,
+        metadata,
+    } in files
+    {
         if cancel.is_cancelled() {
             return Err("JOB_CANCELED".into());
         }

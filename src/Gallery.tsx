@@ -28,9 +28,10 @@ import {
   X,
 } from "lucide-react";
 import { api } from "./api";
-import { captureDate, formatBytes, formatCaptureDate } from "./format";
+import { captureDate, captureInput, formatBytes, formatCaptureDate } from "./format";
 import { BoundedLru } from "./lru";
 import MediaViewer from "./MediaViewer";
+import ModalFrame from "./ModalFrame";
 import GallerySearch from "./GallerySearch";
 import type { Album, AssetDetails, GalleryFilters, GalleryResult, GallerySort, MediaAsset, SavedView, TagInfo } from "./types";
 const thumbs = new BoundedLru<string, string | null>(512),
@@ -660,7 +661,7 @@ function Item({
 }
 function CollectionDialog({mode,initialName,close,submit}:{mode:"save"|"rename";initialName:string;close:()=>void;submit:(name:string,smart:boolean)=>Promise<void>}){
   const[name,setName]=useState(initialName),[smart,setSmart]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState("");
-  return <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={mode==="save"?"Salvar visão":"Renomear visão"}><form className="modal compact" onSubmit={async event=>{event.preventDefault();if(!name.trim())return;setBusy(true);setError("");try{await submit(name.trim(),smart)}catch(cause){setError(String(cause));setBusy(false)}}}><button type="button" className="icon-only close" onClick={close}><X/></button><p className="eyebrow">COLEÇÃO DINÂMICA</p><h2>{mode==="save"?"Salvar consulta atual":"Renomear consulta"}</h2><p>Os filtros são reavaliados sempre que o acervo muda; nenhum arquivo é movido.</p><label>Nome<input autoFocus maxLength={100} value={name} onChange={event=>setName(event.target.value)}/></label>{mode==="save"&&<label className="check-line"><input type="checkbox" checked={smart} onChange={event=>setSmart(event.target.checked)}/> Exibir como álbum inteligente</label>}{error&&<p role="alert" className="error-text">{error}</p>}<div className="modal-actions"><button type="button" onClick={close}>Cancelar</button><button className="primary" disabled={busy||!name.trim()}>{busy?"Salvando…":"Salvar"}</button></div></form></div>
+  return <ModalFrame label={mode==="save"?"Salvar visão":"Renomear visão"} onClose={close}><form className="modal compact" onSubmit={async event=>{event.preventDefault();if(!name.trim())return;setBusy(true);setError("");try{await submit(name.trim(),smart)}catch(cause){setError(String(cause));setBusy(false)}}}><button type="button" className="icon-only close" onClick={close}><X/></button><p className="eyebrow">COLEÇÃO DINÂMICA</p><h2>{mode==="save"?"Salvar consulta atual":"Renomear consulta"}</h2><p>Os filtros são reavaliados sempre que o acervo muda; nenhum arquivo é movido.</p><label>Nome<input autoFocus maxLength={100} value={name} onChange={event=>setName(event.target.value)}/></label>{mode==="save"&&<label className="check-line"><input type="checkbox" checked={smart} onChange={event=>setSmart(event.target.checked)}/> Exibir como álbum inteligente</label>}{error&&<p role="alert" className="error-text">{error}</p>}<div className="modal-actions"><button type="button" onClick={close}>Cancelar</button><button className="primary" disabled={busy||!name.trim()}>{busy?"Salvando…":"Salvar"}</button></div></form></ModalFrame>
 }
 function Comparison({assets,close,done}:{assets:MediaAsset[];close:()=>void;done:(message:string)=>void}){
   const [zoom,setZoom]=useState(1),[synced,setSynced]=useState(true),[pan,setPan]=useState<[number,number]>([50,50]),[perZoom,setPerZoom]=useState<Record<string,number>>({}),[details,setDetails]=useState<Record<string,AssetDetails>>({}),[winner,setWinner]=useState("");
@@ -668,13 +669,13 @@ function Comparison({assets,close,done}:{assets:MediaAsset[];close:()=>void;done
   useEffect(()=>{const key=(event:KeyboardEvent)=>{if(event.key==="Escape")close()};addEventListener("keydown",key);return()=>removeEventListener("keydown",key)},[close]);
   const values=(asset:MediaAsset)=>({dimensions:asset.width&&asset.height?`${asset.width}×${asset.height}`:"",camera:details[asset.id]?.camera||asset.camera||"",lens:details[asset.id]?.lens||"",capture:`${details[asset.id]?.iso||""}/${details[asset.id]?.aperture||""}`,bytes:String(asset.bytes),date:asset.capturedAt,origins:String(asset.sourceNames.length)}),different=new Set(Object.keys(values(assets[0])).filter(key=>new Set(assets.map(asset=>values(asset)[key as keyof ReturnType<typeof values>])).size>1));
   const choose=async(asset:MediaAsset)=>{try{await api.chooseComparisonWinner(asset.id,assets.map(item=>item.id));setWinner(asset.id);done(`${asset.filename} escolhida; alternativas ficaram em “Revisar depois”`)}catch(cause){done(String(cause))}};
-  return <div className="comparison-backdrop" role="dialog" aria-modal="true" aria-label="Comparar mídias">
+  return <ModalFrame className="comparison-backdrop" label="Comparar mídias" onClose={close}>
     <section className="comparison-shell">
       <header><div><p className="eyebrow">COMPARAÇÃO · {assets.length} MÍDIAS</p><h2>Lado a lado</h2><p>Diferenças estão destacadas. A escolha é reversível e não remove nenhum arquivo.</p></div><div className="comparison-tools"><label className="sync-toggle"><input type="checkbox" checked={synced} onChange={event=>setSynced(event.target.checked)}/> Zoom sincronizado</label>{synced&&<><button disabled={zoom<=1} onClick={()=>setZoom(value=>Math.max(1,value-.25))}><ZoomOut/> Reduzir</button><button disabled={zoom>=4} onClick={()=>setZoom(value=>Math.min(4,value+.25))}><ZoomIn/> Ampliar</button></>}<button className="icon-only" aria-label="Fechar comparação" onClick={close}><X/></button></div></header>
       {synced&&zoom>1&&<div className="comparison-framing"><label>Enquadramento horizontal <input aria-label="Enquadramento horizontal" type="range" min="0" max="100" value={pan[0]} onChange={event=>setPan([Number(event.target.value),pan[1]])}/></label><label>Vertical <input aria-label="Enquadramento vertical" type="range" min="0" max="100" value={pan[1]} onChange={event=>setPan([pan[0],Number(event.target.value)])}/></label><button onClick={()=>{setZoom(1);setPan([50,50])}}><RotateCcw/> Redefinir</button></div>}
       <div className="comparison-grid">{assets.map(asset=><ComparisonPane key={asset.id} asset={asset} details={details[asset.id]} different={different} zoom={synced?zoom:perZoom[asset.id]||1} pan={synced?pan:[50,50]} synced={synced} winner={winner===asset.id} choose={()=>void choose(asset)} changeZoom={value=>setPerZoom(current=>({...current,[asset.id]:value}))}/>)}</div>
     </section>
-  </div>
+  </ModalFrame>
 }
 function ComparisonPane({asset,details,different,zoom,pan,synced,winner,choose,changeZoom}:{asset:MediaAsset;details?:AssetDetails;different:Set<string>;zoom:number;pan:[number,number];synced:boolean;winner:boolean;choose:()=>void;changeZoom:(value:number)=>void}){
   const [url,setUrl]=useState("");
@@ -711,20 +712,24 @@ function Bulk({
     [albums, setAlbums] = useState<Album[]>([]),
     [tags, setTags] = useState<TagInfo[]>([]),
     [selectedTags, setSelectedTags] = useState<string[]>([]),
+    [captureOffset, setCaptureOffset] = useState(""),
+    [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   useEffect(() => {
     if (action === "album") api.albums().then(setAlbums);
     if (action === "tag") api.tags().then(setTags);
   }, [action]);
   const submit = async () => {
+    if(busy)return;
+    setBusy(true);setError("");
     try {
       const ids = assets.map((a) => a.id);
       if(action === "tag"){
         const names=[...selectedTags];
         const candidate=value.trim();
         if(candidate&&!names.some(name=>name.toLocaleLowerCase("pt-BR")===candidate.toLocaleLowerCase("pt-BR")))names.push(candidate);
-        await Promise.all(names.map(name=>api.applyTag(name,ids)));
-        done(`${ids.length} mídias atualizadas · ${names.length} tag${names.length===1?"":"s"} aplicada${names.length===1?"":"s"}`);
+        const result=await api.applyTags(names,ids);
+        done(result.affected?`${result.affected} mídias atualizadas · ${names.length} tag${names.length===1?"":"s"} aplicada${names.length===1?"":"s"}`:"Nenhuma associação nova; as tags já estavam aplicadas.");
         return;
       }
       const
@@ -733,16 +738,16 @@ function Bulk({
               ? await api.addToAlbum(value, ids)
               : action === "location"
                 ? await api.renameAssetsLocation(ids,value)
-                : await api.updateCaptureDate(ids, new Date(value).toISOString());
+                : await api.updateCaptureDate(ids, captureInput(value,captureOffset));
       done(`${r.affected} mídias atualizadas`);
     } catch (e) {
       setError(String(e));
-    }
+    } finally {setBusy(false);}
   };
   return (
-    <div className="modal-backdrop">
+    <ModalFrame label="Editar mídias selecionadas" onClose={()=>{if(!busy)close();}}>
       <div className="modal compact">
-        <button className="icon-only close" onClick={close}>
+        <button disabled={busy} aria-label="Fechar edição" className="icon-only close" onClick={close}>
           <X />
         </button>
         <h2>
@@ -792,15 +797,16 @@ function Bulk({
             onChange={(e) => setValue(e.target.value)}
           />
         )}{" "}
-        {error && <p className="error">{error}</p>}
+        {action==="date"&&<label>Fuso da captura (opcional)<input aria-label="Fuso da captura (opcional)" value={captureOffset} onChange={event=>setCaptureOffset(event.target.value)} placeholder="Ex.: -03:00 ou Z"/><small>Sem fuso informado, será preservado o horário digitado, sem conversão. A correção não move arquivos de pasta.</small></label>}
+        {error && <p className="error" role="alert">{error}</p>}
         <div className="modal-actions">
-          <button onClick={close}>Cancelar</button>
-          <button className="primary" disabled={action==="tag"?!selectedTags.length&&!value.trim():!value} onClick={submit}>
+          <button disabled={busy} onClick={close}>Cancelar</button>
+          <button className="primary" disabled={busy||(action==="tag"?!selectedTags.length&&!value.trim():!value)} onClick={submit}>
             {action==="tag"?`Aplicar a ${assets.length} arquivo${assets.length===1?"":"s"}`:"Aplicar"}
           </button>
         </div>
       </div>
-    </div>
+    </ModalFrame>
   );
 }
 function Metric({ label, value }: { label: string; value: string }) {

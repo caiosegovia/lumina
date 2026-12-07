@@ -122,6 +122,31 @@ pub fn undo_last(cfg: &LibraryConfig) -> Result<BatchResult, String> {
         let tx = conn.transaction().map_err(|error| error.to_string())?;
         let mut affected = 0i64;
         match kind.as_str() {
+            "tags_batch" => {
+                let mut changed_assets = std::collections::HashSet::new();
+                for tag in value["tags"].as_array().into_iter().flatten() {
+                    let id = tag["tagId"]
+                        .as_str()
+                        .ok_or("Ação sem referência para reversão")?;
+                    for asset in tag["assetIds"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|item| item.as_str())
+                    {
+                        let changed = tx
+                            .execute(
+                                "DELETE FROM asset_tags WHERE tag_id=?1 AND asset_id=?2",
+                                params![id, asset],
+                            )
+                            .map_err(|e| e.to_string())?;
+                        if changed > 0 {
+                            changed_assets.insert(asset.to_string());
+                        }
+                    }
+                }
+                affected = changed_assets.len() as i64;
+            }
             "user_state_batch" => {
                 for item in value["items"].as_array().into_iter().flatten() {
                     let Some(asset) = item["assetId"].as_str() else {

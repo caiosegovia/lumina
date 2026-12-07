@@ -67,7 +67,7 @@ pub fn inspect(cfg: &LibraryConfig) -> Result<LibraryHealth, String> {
         HealthCheck {
             key: "backup".into(),
             label: "Réplica local".into(),
-            state: if Path::new(&cfg.backup_path).is_dir() {
+            state: if Path::new(&cfg.backup_path).is_dir() && pending_protection == 0 {
                 "healthy"
             } else {
                 "warning"

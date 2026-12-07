@@ -1,7 +1,7 @@
 {
   "name": "lumina-organizador",
   "private": true,
-  "version": "0.30.0-beta.1",
+  "version": "0.30.0-beta.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,7 +9,16 @@
     "test": "vitest run",
     "test:browser": "node scripts/smoke-viewer.mjs",
     "test:frontend": "node scripts/smoke-frontend.mjs",
-    "tauri": "tauri"
+    "test:phase1": "node scripts/smoke-phase-one.mjs",
+    "test:media:generate": "python scripts/create-media-test-cases.py",
+    "test:media": "python scripts/test-generated-media.py --native",
+    "test:global": "node scripts/smoke-global-catalog.mjs",
+    "test:recovery:ui": "node scripts/smoke-recovery-ui.mjs",
+    "test:desktop:lifecycle": "node scripts/smoke-desktop-lifecycle.mjs",
+    "tauri": "tauri",
+    "test:continuation": "node scripts/smoke-continuation.mjs",
+    "test:version-adoption": "node scripts/smoke-version-adoption.mjs",
+    "test:curation": "node scripts/smoke-curation-merge.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.8",
@@ -21,6 +30,7 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
     "@playwright/test": "^1.63.0",
     "@tauri-apps/cli": "^2.8.0",
     "@testing-library/jest-dom": "^7.0.1",
@@ -31,8 +41,8 @@
     "@vitejs/plugin-react": "^6.0.5",
     "jsdom": "^30.0.1",
     "typescript": "^5.7.2",
-    "undici": "^8.10.2",
-    "vite": "^8.2.1",
-    "vitest": "^4.1.10"
+    "undici": "^8.12.4",
+    "vite": "^8.3.6",
+    "vitest": "^4.1.12"
   }
 }

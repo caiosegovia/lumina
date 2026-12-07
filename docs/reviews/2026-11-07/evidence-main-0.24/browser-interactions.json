@@ -1,0 +1,136 @@
+[
+  {
+    "name": "library-1280-clean",
+    "metrics": {
+      "width": 1280,
+      "scrollWidth": 1280,
+      "overflowing": []
+    }
+  },
+  {
+    "name": "library-1000-clean",
+    "metrics": {
+      "width": 1000,
+      "scrollWidth": 1122,
+      "overflowing": [
+        {
+          "name": "Visão em grade",
+          "right": 1044
+        },
+        {
+          "name": "Visão em lista",
+          "right": 1078
+        },
+        {
+          "name": "Filtros",
+          "right": 1122
+        }
+      ]
+    }
+  },
+  {
+    "name": "dark",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": [
+          {
+            "target": [
+              ".active > b"
+            ],
+            "summary": "Fix any of the following:\n  Element has insufficient color contrast of 2.44 (foreground color: #ffffff, background color: #68b58f, font size: 8.3pt (11px), font weight: bold). Expected contrast ratio of 4.5:1"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "import-escape",
+    "before": 1,
+    "after": 1,
+    "dialogRoles": 0
+  },
+  {
+    "name": "import-tab-sequence",
+    "focus": [
+      {
+        "name": "Visão geral",
+        "inside": false
+      },
+      {
+        "name": "Biblioteca",
+        "inside": false
+      },
+      {
+        "name": "Descobrir",
+        "inside": false
+      },
+      {
+        "name": "Revisão",
+        "inside": false
+      },
+      {
+        "name": "Fontes",
+        "inside": false
+      },
+      {
+        "name": "Duplicatas",
+        "inside": false
+      },
+      {
+        "name": "Álbuns",
+        "inside": false
+      },
+      {
+        "name": "Atividade",
+        "inside": false
+      },
+      {
+        "name": "Proteção",
+        "inside": false
+      },
+      {
+        "name": "",
+        "inside": false
+      },
+      {
+        "name": "",
+        "inside": false
+      },
+      {
+        "name": "",
+        "inside": false
+      },
+      {
+        "name": "Todas 18",
+        "inside": false
+      },
+      {
+        "name": "Fotos 15",
+        "inside": false
+      },
+      {
+        "name": "Vídeos 3",
+        "inside": false
+      },
+      {
+        "name": "RAW 0",
+        "inside": false
+      },
+      {
+        "name": "Favoritas 0",
+        "inside": false
+      },
+      {
+        "name": "Sem proteção 0",
+        "inside": false
+      }
+    ]
+  },
+  {
+    "name": "capture-local-conversion",
+    "entered": "2020-01-02T14:30",
+    "transmitted": "2020-01-02T17:30:00.000Z"
+  }
+]

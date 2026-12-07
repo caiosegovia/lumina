@@ -1,0 +1,102 @@
+[
+  {
+    "section": "Visão geral",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "section": "Biblioteca",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "section": "Descobrir",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "section": "Revisão",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "section": "Fontes",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "section": "Duplicatas",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "section": "Álbuns",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "section": "Atividade",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "section": "Proteção",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "section": "Atividade com operações",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "section": "Visão geral",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "section": "Biblioteca",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "section": "Descobrir",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "section": "Revisão",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "section": "Fontes",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "section": "Duplicatas",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "section": "Álbuns",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "section": "Atividade",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "section": "Proteção",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "section": "Atividade com operações",
+    "theme": "dark",
+    "violations": []
+  }
+]

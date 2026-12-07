@@ -1,0 +1,18 @@
+[
+  {
+    "name": "date-submit",
+    "entered": "2020-01-02T23:30",
+    "transmitted": {
+      "ids": [
+        "demo-1"
+      ],
+      "capturedAt": "2020-01-03T02:30:00.000Z"
+    }
+  },
+  {
+    "name": "dashboard-initial-error",
+    "mainText": "Visão geral\nBiblioteca saudável",
+    "spinners": 1,
+    "retryButtons": 0
+  }
+]

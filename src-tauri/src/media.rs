@@ -587,12 +587,34 @@ pub fn viewer_preview_file(cfg: &LibraryConfig, asset: &str) -> Result<PathBuf, 
     if media_type == "video" {
         return Err("Preview fotográfico solicitado para um vídeo".into());
     }
-    crate::limits::ensure_supported_file(Path::new(&source))?;
     let cache_root = Path::new(&cfg.master_path)
         .join(".lumina/cache/viewer")
         .join(format!("v{VIEWER_PREVIEW_VERSION}"));
-    fs::create_dir_all(&cache_root).map_err(|error| error.to_string())?;
-    let destination = cache_root.join(format!("{}-{}.jpg", &hash[..16.min(hash.len())], asset));
+    let key = format!("{}-{}", &hash[..16.min(hash.len())], asset);
+    source_preview_file(
+        Path::new(&source),
+        &extension,
+        &cache_root,
+        &key,
+        &CancellationToken::default(),
+    )
+}
+
+/// Shared path-based decoder for the legacy library and source-only catalog.
+/// All outputs remain under the caller's application-owned cache directory.
+pub fn source_preview_file(
+    source: &Path,
+    extension: &str,
+    cache_root: &Path,
+    key: &str,
+    cancel: &CancellationToken,
+) -> Result<PathBuf, String> {
+    if key.is_empty() || !key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+        return Err("Chave de cache inválida".into());
+    }
+    crate::limits::ensure_supported_file(source)?;
+    fs::create_dir_all(cache_root).map_err(|error| error.to_string())?;
+    let destination = cache_root.join(format!("{key}.jpg"));
     if destination
         .metadata()
         .map(|value| value.len() > 0 && value.len() <= crate::limits::MAX_PROTOCOL_RESPONSE_BYTES)
@@ -602,9 +624,8 @@ pub fn viewer_preview_file(cfg: &LibraryConfig, asset: &str) -> Result<PathBuf, 
     }
     let temporary = destination.with_extension("part.jpg");
     let _ = fs::remove_file(&temporary);
-    let cancel = CancellationToken::default();
     let mut generated = false;
-    let is_raw = crate::formats::family(&extension) == crate::formats::MediaFamily::Raw;
+    let is_raw = crate::formats::family(extension) == crate::formats::MediaFamily::Raw;
     // FFmpeg returns a deterministic decoder failure for several camera RAW
     // containers. Go directly to the embedded preview instead of paying for
     // three doomed subprocesses on every first view.
@@ -617,7 +638,7 @@ pub fn viewer_preview_file(cfg: &LibraryConfig, asset: &str) -> Result<PathBuf, 
                 "-v",
                 "error",
                 "-i",
-                source.as_str(),
+                source.to_string_lossy().as_ref(),
                 "-frames:v",
                 "1",
                 "-vf",
@@ -634,7 +655,7 @@ pub fn viewer_preview_file(cfg: &LibraryConfig, asset: &str) -> Result<PathBuf, 
             ])
             .timeout(Duration::from_secs(90))
             .logical("High quality photo preview");
-            if process::run(ffmpeg, &cancel).is_ok()
+            if process::run(ffmpeg, cancel).is_ok()
                 && temporary
                     .metadata()
                     .map(|value| {
@@ -648,16 +669,15 @@ pub fn viewer_preview_file(cfg: &LibraryConfig, asset: &str) -> Result<PathBuf, 
         }
     }
     if !generated && is_raw {
-        let (preview, _tag) =
-            extract_raw_preview(Path::new(&source), &cancel, "Embedded RAW viewer preview")?;
+        let (preview, _tag) = extract_raw_preview(source, cancel, "Embedded RAW viewer preview")?;
         let embedded = temporary.with_extension("embedded.jpg");
         fs::write(&embedded, &preview).map_err(|error| error.to_string())?;
         let result = normalize_embedded_preview(
             &embedded,
             &temporary,
-            read_orientation(Path::new(&source), &cancel),
+            read_orientation(source, cancel),
             VIEWER_PREVIEW_EDGE,
-            &cancel,
+            cancel,
             "FFmpeg embedded RAW viewer preview",
         );
         let _ = fs::remove_file(embedded);
@@ -681,7 +701,7 @@ pub fn viewer_preview_file(cfg: &LibraryConfig, asset: &str) -> Result<PathBuf, 
         fs::remove_file(&destination).map_err(|error| error.to_string())?;
     }
     crate::storage::promote_file(&temporary, &destination)?;
-    trim_viewer_cache(&cache_root, &destination);
+    trim_viewer_cache(cache_root, &destination);
     Ok(destination)
 }
 
@@ -853,6 +873,8 @@ pub fn rebuild_cache(cfg: &LibraryConfig) -> Result<CacheResult, String> {
             Ok(thumb) => {
                 generated += 1;
                 let file_bytes = thumb.metadata().map(|value| value.len()).unwrap_or(0);
+                let file_bytes = i64::try_from(file_bytes)
+                    .map_err(|_| "Miniatura maior que o limite do catálogo.")?;
                 conn.execute("INSERT INTO thumbnails(asset_id,generator_version,path,file_bytes,state,updated_at)VALUES(?1,?2,?3,?4,'ready',datetime('now'))ON CONFLICT(asset_id)DO UPDATE SET generator_version=excluded.generator_version,path=excluded.path,file_bytes=excluded.file_bytes,state='ready',last_error=NULL,updated_at=excluded.updated_at",params![id,THUMBNAIL_VERSION,thumb.to_string_lossy(),file_bytes]).ok();
             }
             Err(error) => {
@@ -934,6 +956,8 @@ pub fn audit_thumbnails(cfg: &LibraryConfig, repair: bool) -> Result<ThumbnailAu
                     out.regenerated += 1;
                     REPAIR_REGENERATED.store(out.regenerated, Ordering::Relaxed);
                     let file_bytes = p.metadata().map(|value| value.len()).unwrap_or(0);
+                    let file_bytes = i64::try_from(file_bytes)
+                        .map_err(|_| "Miniatura maior que o limite do catálogo.")?;
                     conn.execute("INSERT INTO thumbnails(asset_id,generator_version,path,file_bytes,state,last_error,updated_at)VALUES(?1,?2,?3,?4,'ready',NULL,datetime('now'))ON CONFLICT(asset_id)DO UPDATE SET generator_version=excluded.generator_version,path=excluded.path,file_bytes=excluded.file_bytes,state='ready',last_error=NULL,updated_at=excluded.updated_at",params![id,THUMBNAIL_VERSION,p.to_string_lossy(),file_bytes]).map_err(|e|e.to_string())?;
                 }
                 Err(e) => {

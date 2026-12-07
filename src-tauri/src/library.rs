@@ -4,9 +4,10 @@ use rusqlite::params;
 use std::{
     fs::{self, File, OpenOptions},
     io::Write,
-    path::Path,
+    path::{Component, Path, PathBuf},
 };
 use uuid::Uuid;
+#[derive(Debug)]
 pub struct LibraryLock {
     file: File,
 }
@@ -79,18 +80,110 @@ impl Drop for LibraryLock {
         let _ = self.file.unlock();
     }
 }
+#[derive(Debug)]
+pub struct MigrationOutcome {
+    pub progress: crate::models::MigrationProgress,
+    pub guard: LibraryLock,
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+struct MigrationReservation {
+    library_id: String,
+    old_master: PathBuf,
+    new_master: PathBuf,
+    id: String,
+}
+
+fn destination_path(path: &Path) -> Result<PathBuf, String> {
+    if !path.is_absolute()
+        || path
+            .components()
+            .any(|part| matches!(part, Component::ParentDir))
+    {
+        return Err("Escolha um caminho absoluto, sem segmentos '..', para o novo acervo".into());
+    }
+    let ancestor = path
+        .ancestors()
+        .find(|parent| parent.exists())
+        .ok_or("A unidade de destino não está acessível")?;
+    let canonical = fs::canonicalize(ancestor).map_err(|e| e.to_string())?;
+    Ok(canonical.join(path.strip_prefix(ancestor).map_err(|e| e.to_string())?))
+}
+
+fn reserve_migration(
+    cfg: &crate::models::LibraryConfig,
+    destination: &Path,
+) -> Result<(MigrationReservation, LibraryLock), String> {
+    let old = fs::canonicalize(&cfg.master_path).map_err(|e| e.to_string())?;
+    let backup = fs::canonicalize(&cfg.backup_path)
+        .map_err(|e| format!("Reconecte a réplica antes de migrar: {e}"))?;
+    let new = destination_path(destination)?;
+    for protected in [&old, &backup] {
+        if new.starts_with(protected) || protected.starts_with(&new) {
+            return Err("O novo acervo precisa ficar fora do acervo atual e da réplica, sem sobreposição de pastas".into());
+        }
+    }
+    let marker = new.join(".lumina/migration.json");
+    let reservation: Option<MigrationReservation> = if marker.is_file() {
+        let value: MigrationReservation =
+            serde_json::from_slice(&fs::read(&marker).map_err(|e| e.to_string())?)
+                .map_err(|_| "O destino possui uma reserva de migração inválida")?;
+        if value.library_id != cfg.id || value.old_master != old || value.new_master != new {
+            return Err("O destino pertence a outra migração; escolha uma pasta vazia".into());
+        }
+        Some(value)
+    } else {
+        if new.exists()
+            && (!new.is_dir()
+                || fs::read_dir(&new)
+                    .map_err(|e| e.to_string())?
+                    .next()
+                    .is_some())
+        {
+            return Err("O destino precisa ser uma pasta vazia ou uma migração interrompida desta biblioteca".into());
+        }
+        None
+    };
+    // All path/content checks precede creation. Hold this lock through copying,
+    // catalog promotion and the caller's configuration switch.
+    fs::create_dir_all(&new).map_err(|e| e.to_string())?;
+    let guard = LibraryLock::acquire(&new, &Uuid::new_v4().to_string())?;
+    if reservation.is_none() {
+        let unexpected = fs::read_dir(&new).map_err(|e| e.to_string())?.any(|entry| {
+            entry
+                .map(|entry| entry.file_name() != ".lumina")
+                .unwrap_or(true)
+        }) || fs::read_dir(new.join(".lumina"))
+            .map_err(|e| e.to_string())?
+            .any(|entry| {
+                entry
+                    .map(|entry| entry.file_name() != "library.lock")
+                    .unwrap_or(true)
+            });
+        if unexpected {
+            return Err("O destino mudou durante a preparação. Nenhum catálogo será substituído; escolha uma pasta vazia.".into());
+        }
+    }
+    let reservation = reservation.unwrap_or_else(|| MigrationReservation {
+        library_id: cfg.id.clone(),
+        old_master: old,
+        new_master: new,
+        id: Uuid::new_v4().to_string(),
+    });
+    crate::storage::atomic_write(
+        &marker,
+        &serde_json::to_vec(&reservation).map_err(|e| e.to_string())?,
+    )?;
+    Ok((reservation, guard))
+}
+
 pub fn migrate_master(
     cfg: &crate::models::LibraryConfig,
     new_master: &Path,
-) -> Result<crate::models::MigrationProgress, String> {
-    fs::create_dir_all(new_master)
-        .map_err(|e| format!("Não foi possível preparar o novo acervo: {e}"))?;
-    let old = fs::canonicalize(&cfg.master_path).map_err(|e| e.to_string())?;
-    let new_canonical = fs::canonicalize(new_master).map_err(|e| e.to_string())?;
-    if old == new_canonical || old.starts_with(&new_canonical) || new_canonical.starts_with(&old) {
-        return Err("O novo acervo precisa estar fora do acervo atual".into());
-    }
-    let new = new_master.to_path_buf();
+) -> Result<MigrationOutcome, String> {
+    let (reservation, guard) = reserve_migration(cfg, new_master)?;
+    let old = reservation.old_master;
+    let new = reservation.new_master;
     let db_path = old.join(".lumina/catalog.sqlite");
     let conn = crate::catalog::open(&db_path).map_err(|e| e.to_string())?;
     let (total_items, total_bytes): (i64, i64) = conn
@@ -109,9 +202,9 @@ pub fn migrate_master(
             crate::storage::human_bytes(available)
         ));
     }
-    let id = Uuid::new_v4().to_string();
+    let id = reservation.id;
     let now = Utc::now().to_rfc3339();
-    conn.execute("INSERT INTO library_migrations(id,old_master,new_master,state,total_items,total_bytes,created_at,updated_at)VALUES(?1,?2,?3,'copying',?4,?5,?6,?6)",params![id,old.to_string_lossy(),new.to_string_lossy(),total_items,total_bytes,now]).map_err(|e|e.to_string())?;
+    conn.execute("INSERT INTO library_migrations(id,old_master,new_master,state,total_items,total_bytes,created_at,updated_at)VALUES(?1,?2,?3,'copying',?4,?5,?6,?6) ON CONFLICT(id) DO UPDATE SET state='copying',last_error=NULL,total_items=excluded.total_items,total_bytes=excluded.total_bytes,updated_at=excluded.updated_at",params![id,old.to_string_lossy(),new.to_string_lossy(),total_items,total_bytes,now]).map_err(|e|e.to_string())?;
     let mut processed = 0i64;
     let mut processed_bytes = 0i64;
     let mut cursor = String::new();
@@ -208,16 +301,19 @@ pub fn migrate_master(
         )
         .ok();
     target.execute_batch("PRAGMA wal_checkpoint(FULL)").ok();
-    Ok(crate::models::MigrationProgress {
-        id,
-        old_master: old.to_string_lossy().into(),
-        new_master: new.to_string_lossy().into(),
-        state: "completed".into(),
-        processed_items: processed,
-        total_items,
-        processed_bytes,
-        total_bytes,
-        last_error: None,
+    Ok(MigrationOutcome {
+        guard,
+        progress: crate::models::MigrationProgress {
+            id,
+            old_master: old.to_string_lossy().into(),
+            new_master: new.to_string_lossy().into(),
+            state: "completed".into(),
+            processed_items: processed,
+            total_items,
+            processed_bytes,
+            total_bytes,
+            last_error: None,
+        },
     })
 }
 #[cfg(test)]
@@ -249,6 +345,66 @@ mod tests {
         assert!(issues[1].contains("réplica"));
     }
     #[test]
+    fn migration_rejects_overlap_and_existing_content_before_writing() {
+        let root = std::env::temp_dir().join(Uuid::new_v4().to_string());
+        let old = root.join("old");
+        let backup = root.join("backup");
+        let occupied = root.join("occupied");
+        fs::create_dir_all(&old).unwrap();
+        fs::create_dir_all(&backup).unwrap();
+        fs::create_dir_all(occupied.join(".lumina")).unwrap();
+        let sentinel = occupied.join(".lumina/catalog.sqlite");
+        fs::write(&sentinel, b"another library").unwrap();
+        let cfg = crate::models::LibraryConfig {
+            id: "l".into(),
+            name: "test".into(),
+            master_path: old.to_string_lossy().into(),
+            backup_path: backup.to_string_lossy().into(),
+            created_at: Utc::now().to_rfc3339(),
+        };
+        for target in [
+            &backup,
+            &backup.join("nested"),
+            &old,
+            &old.join("nested"),
+            &occupied,
+        ] {
+            assert!(migrate_master(&cfg, target).is_err());
+        }
+        assert!(!backup.join("nested").exists());
+        assert!(!old.join("nested").exists());
+        assert_eq!(fs::read(sentinel).unwrap(), b"another library");
+        assert!(!occupied.join(".lumina/library.lock").exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn interrupted_migration_keeps_a_resumable_reservation_and_exclusive_target() {
+        let root = std::env::temp_dir().join(Uuid::new_v4().to_string());
+        let old = root.join("old");
+        let backup = root.join("backup");
+        let new = root.join("new");
+        fs::create_dir_all(&old).unwrap();
+        fs::create_dir_all(&backup).unwrap();
+        let cfg = crate::models::LibraryConfig {
+            id: "l".into(),
+            name: "test".into(),
+            master_path: old.to_string_lossy().into(),
+            backup_path: backup.to_string_lossy().into(),
+            created_at: Utc::now().to_rfc3339(),
+        };
+        let (first, guard) = reserve_migration(&cfg, &new).unwrap();
+        assert!(reserve_migration(&cfg, &new).is_err());
+        drop(guard);
+        let (retry, guard) = reserve_migration(&cfg, &new).unwrap();
+        assert_eq!(first.id, retry.id);
+        let mut another = cfg.clone();
+        another.id = "another".into();
+        assert!(reserve_migration(&another, &new).is_err());
+        drop(guard);
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
     fn migration_copies_and_verifies_before_switching_catalog_paths() {
         // The catalog owns its metadata directory; production creates it during onboarding.
         let root = std::env::temp_dir().join(Uuid::new_v4().to_string());
@@ -272,7 +428,7 @@ mod tests {
         conn.execute("INSERT INTO assets(id,hash,filename,media_type,extension,captured_at,date_source,bytes,master_path,created_at)VALUES('a',?1,'photo.jpg','photo','jpg',?2,'file',14,?3,?2)",params![hash,Utc::now().to_rfc3339(),media.to_string_lossy()]).unwrap();
         drop(conn);
         let result = migrate_master(&cfg, &new).unwrap();
-        assert_eq!(result.state, "completed");
+        assert_eq!(result.progress.state, "completed");
         assert_eq!(
             fs::read(new.join("2026/01/photo.jpg")).unwrap(),
             b"original bytes"
@@ -284,8 +440,9 @@ mod tests {
                 r.get(0)
             })
             .unwrap();
-        assert!(Path::new(&path).starts_with(&new));
+        assert!(Path::new(&path).starts_with(fs::canonicalize(&new).unwrap()));
         drop(migrated);
+        drop(result);
         fs::remove_dir_all(root).unwrap();
     }
 }

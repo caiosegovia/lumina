@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1080" viewBox="0 0 1500 1080" role="img" aria-labelledby="title desc">
+<title id="title">Wireframe: mapa de fontes do Lumina</title><desc id="desc">Proposta estática da etapa de mapear fontes antes de copiar. Exibe cobertura, fontes offline e recomendação de próxima ação. Dados ilustrativos, não provenientes do acervo pessoal.</desc>
+<defs><style>text{font-family:Inter,Segoe UI,Arial,sans-serif;fill:#20392c}.h{font-size:30px;font-weight:700}.t{font-size:20px;font-weight:700}.p{font-size:17px}.s{font-size:14px}.light{fill:#edf5ee}.muted{fill:#536b5d}.box{fill:#fffefa;stroke:#d1d9d0;stroke-width:1.3}.tag{fill:#e2eee6}</style></defs>
+<rect width="1500" height="1080" fill="#f4f3ee"/>
+<rect width="1500" height="54" fill="#e7d4a6"/><text x="30" y="34" class="p">DESENHO PARA DISCUSSÃO · não implementado · números e fontes ilustrativos</text>
+<rect y="54" width="240" height="1026" fill="#1b3028"/>
+<rect x="25" y="84" width="42" height="42" rx="12" fill="#deb66e"/><text x="37" y="115" class="t">L</text><text x="82" y="113" class="t light">Lumina</text>
+<text x="25" y="164" class="s light">MEU ACERVO PESSOAL</text>
+<rect x="18" y="192" width="204" height="48" rx="10" fill="#2c7257"/><text x="34" y="223" class="p light">Mapa de fontes</text>
+<text x="34" y="281" class="p light">Plano de centralização</text><text x="34" y="330" class="p light">Decisões e versões</text>
+<path d="M25 366H215" stroke="#536b5d"/>
+<text x="25" y="403" class="s light">EXPLORAR</text><text x="34" y="446" class="p light">Biblioteca</text><text x="34" y="490" class="p light">Álbuns e descoberta</text>
+<path d="M25 526H215" stroke="#536b5d"/>
+<text x="25" y="563" class="s light">ACOMPANHAR</text><text x="34" y="607" class="p light">Atividades</text><text x="34" y="651" class="p light">Proteção</text>
+<text x="26" y="989" class="s light">Catálogo disponível offline</text><text x="26" y="1017" class="s light">Última consulta: agora</text>
+
+<text x="282" y="105" class="h">Conheça seu acervo antes de copiar</text>
+<text x="282" y="139" class="p muted">Adicione as fontes. O inventário não altera nem remove seus arquivos.</text>
+<rect x="1200" y="82" width="252" height="48" rx="10" fill="#2c7257"/><text x="1223" y="113" class="p light">+ Adicionar fonte</text>
+
+<rect x="282" y="177" width="1170" height="72" rx="13" class="box"/>
+<circle cx="310" cy="213" r="15" fill="#2c7257"/><text x="306" y="219" class="s light">1</text><text x="337" y="220" class="p">Mapear fontes</text>
+<text x="511" y="220" class="p muted">→</text><text x="552" y="220" class="p muted">2. Comparar e decidir</text><text x="783" y="220" class="p muted">→</text><text x="825" y="220" class="p muted">3. Copiar e conferir</text><text x="1048" y="220" class="p muted">→</text><text x="1090" y="220" class="p muted">4. Proteger</text>
+
+<rect x="282" y="273" width="354" height="116" rx="13" class="box"/><text x="302" y="304" class="s muted">FONTES CONHECIDAS</text><text x="302" y="340" class="h">4 fontes</text><text x="302" y="369" class="p muted">2 analisadas · 1 offline · 1 pendente</text>
+<rect x="660" y="273" width="394" height="116" rx="13" class="box"/><text x="680" y="304" class="s muted">VOLUME ÚNICO ESTIMADO</text><text x="680" y="340" class="h">Próximo de 1 TB</text><text x="680" y="369" class="p muted">Parcial: confirmar hashes e fontes pendentes</text>
+<rect x="1078" y="273" width="374" height="116" rx="13" fill="#fff4da" stroke="#d8b871"/><text x="1098" y="304" class="s">PROTEÇÃO INDEPENDENTE</text><text x="1098" y="340" class="t">Ainda não configurada</text><text x="1098" y="369" class="p">Você pode mapear com um disco.</text>
+
+<rect x="282" y="420" width="824" height="418" rx="14" class="box"/>
+<text x="304" y="457" class="t">Suas fontes</text><text x="304" y="486" class="p muted">Resultados guardados mesmo quando desconectadas</text>
+<path d="M304 510H1084" stroke="#d1d9d0"/>
+<text x="304" y="542" class="s muted">FONTE</text><text x="616" y="542" class="s muted">COBERTURA</text><text x="820" y="542" class="s muted">AÇÃO</text>
+<path d="M304 557H1084" stroke="#d1d9d0"/>
+
+<text x="304" y="591" class="t">Cartão da câmera</text><text x="304" y="617" class="s muted">Conectado · observado hoje</text><rect x="612" y="570" width="174" height="31" rx="10" class="tag"/><text x="625" y="591" class="s">Conteúdo confirmado</text><text x="829" y="596" class="p">Ver resultado</text>
+<path d="M304 639H1084" stroke="#d1d9d0"/>
+<text x="304" y="673" class="t">Celular e óculos Meta</text><text x="304" y="699" class="s muted">Pasta local · observado hoje</text><rect x="612" y="652" width="174" height="31" rx="10" class="tag"/><text x="625" y="673" class="s">Inventário completo</text><text x="829" y="678" class="p">Confirmar hashes</text>
+<path d="M304 721H1084" stroke="#d1d9d0"/>
+<text x="304" y="755" class="t">HD de fotos antigas</text><text x="304" y="781" class="s muted">Offline · última leitura preservada</text><rect x="612" y="734" width="174" height="31" rx="10" fill="#fff0d0"/><text x="625" y="755" class="s">Aguardando unidade</text><text x="829" y="760" class="p">Como reconectar</text>
+<text x="304" y="820" class="s muted">+ Google Fotos: exportação Takeout ainda não adicionada</text>
+
+<rect x="1130" y="420" width="322" height="418" rx="14" class="box"/>
+<text x="1150" y="457" class="t">Próximo passo</text><text x="1150" y="496" class="p">Reconecte o HD antigo</text><text x="1150" y="523" class="p">ou adicione a exportação</text><text x="1150" y="550" class="p">do Google Fotos.</text>
+<text x="1150" y="600" class="p muted">Você também pode revisar</text><text x="1150" y="627" class="p muted">as fontes já confirmadas.</text>
+<rect x="1150" y="659" width="282" height="48" rx="10" fill="#2c7257"/><text x="1172" y="690" class="p light">Revisar resultados parciais</text>
+<text x="1150" y="751" class="s muted">Nenhuma cópia iniciada.</text><text x="1150" y="777" class="s muted">Nenhuma exclusão autorizada.</text><text x="1150" y="803" class="s muted">O plano só nasce após sua decisão.</text>
+
+<rect x="282" y="864" width="1170" height="141" rx="14" class="box"/>
+<text x="304" y="901" class="t">Como interpretar os resultados</text>
+<text x="304" y="933" class="p">Cópias idênticas: mesmo conteúdo confirmado por hash. Versões parecidas: sugestões para sua revisão.</text>
+<text x="304" y="964" class="p muted">Escolher a preferida não exclui as outras. Centralizar não significa que existe um backup em outro dispositivo.</text>
+<text x="282" y="1045" class="s muted">Proposta conceitual · detalhes de layout, nomes e navegação sujeitos à aprovação · 07/11/2026</text>
+</svg>

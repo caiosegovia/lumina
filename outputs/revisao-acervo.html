@@ -1,0 +1,150 @@
+<div id="lumina-review-example" class="viz-dotted-background">
+  <section class="lr-window" aria-label="Proposta de revisão de cópias e versões no Lumina">
+    <header class="lr-header">
+      <span class="lr-brand">Lumina <span>Revisar acervo</span></span>
+      <span class="lr-muted">Exemplo fictício · centralização</span>
+    </header>
+    <div class="lr-workspace">
+    <aside class="lr-list" aria-label="Lista de grupos para revisão">
+      <div class="lr-list-heading"><strong>Grupos para revisar</strong><span class="lr-muted">3 grupos de exemplo</span></div>
+      <nav class="lr-cases" aria-label="Selecionar grupo">
+        <button type="button" data-case="exact" aria-pressed="false"><strong>IMG_4100</strong><span>3 cópias idênticas</span><small data-list-state="exact">Sem decisão</small></button>
+        <button type="button" data-case="versions" aria-pressed="true"><strong>Viagem · IMG_4821</strong><span>7 arquivos · 3 versões</span><small data-list-state="versions">Sem decisão</small></button>
+        <button type="button" data-case="uncertain" aria-pressed="false"><strong>IMG_5100 e IMG_5101</strong><span>2 capturas · relação incerta</span><small data-list-state="uncertain">Sem decisão</small></button>
+      </nav>
+    </aside>
+    <main class="lr-content">
+      <div class="lr-title"><h2 data-title></h2><span class="lr-muted" data-count></span></div>
+      <div class="lr-suggestion"><span class="lr-tag">Sugestão para revisar</span><p data-suggestion></p></div>
+      <div class="lr-versions" data-versions></div>
+      <div class="lr-result" aria-live="polite"><strong data-result></strong><span data-effect></span></div>
+      <div class="lr-actions">
+        <button type="button" data-apply class="lr-primary">Adicionar escolha ao plano</button>
+        <button type="button" data-separate hidden>São fotos diferentes</button>
+        <button type="button" data-later>Revisar depois</button>
+      </div>
+      <div class="lr-feedback" role="status"><span data-feedback>Escolha o que preservar; esta revisão não executa cópia.</span><button type="button" data-undo hidden>Desfazer</button></div>
+      <div class="lr-states"><span>Decisão: <strong data-decision>em revisão</strong></span><span>Centralização: não executada</span><span>Drive: não enviado</span></div>
+    </main>
+    </div>
+  </section>
+</div>
+<style>
+#lumina-review-example { padding:20px; color-scheme:light dark; }
+#lumina-review-example .lr-window { --lr-paper:light-dark(#fcfbf7,#19231e); --lr-ink:light-dark(#1e2b26,#e8efeb); --lr-muted:light-dark(#4f6056,#a7b5ae); --lr-line:light-dark(#d9ddd8,#34423b); --lr-accent:light-dark(#2c7257,#73bd98); --lr-on:light-dark(#fff,#102019); --lr-soft:light-dark(#e3f0e9,#223d31); --lr-stage:light-dark(#e9eeea,#26352d); background:var(--lr-paper); color:var(--lr-ink); border:1px solid var(--lr-line); border-radius:16px; font:14px/1.5 "Segoe UI",sans-serif; overflow-wrap:anywhere; }
+#lumina-review-example * { box-sizing:border-box; }
+#lumina-review-example button { font:inherit; color:var(--lr-ink); background:var(--lr-paper); border:1px solid var(--lr-line); border-radius:9px; padding:9px 12px; cursor:pointer; }
+#lumina-review-example button:hover:not(:disabled) { background:var(--lr-soft); }
+#lumina-review-example button:focus-visible, #lumina-review-example input:focus-visible, #lumina-review-example summary:focus-visible { outline:3px solid var(--lr-accent); outline-offset:3px; }
+#lumina-review-example button:disabled { opacity:.55; cursor:not-allowed; }
+#lumina-review-example [hidden] { display:none !important; }
+#lumina-review-example .lr-header { padding:16px 22px; border-bottom:1px solid var(--lr-line); display:flex; flex-wrap:wrap; gap:8px 24px; justify-content:space-between; padding-right:90px; }
+#lumina-review-example .lr-brand { font-weight:600; }
+#lumina-review-example .lr-brand span { margin-left:14px; font-weight:400; }
+#lumina-review-example .lr-muted { color:var(--lr-muted); font-size:12px; }
+#lumina-review-example .lr-workspace { display:grid; grid-template-columns:210px minmax(0,1fr); }
+#lumina-review-example .lr-list { padding:20px 12px; border-right:1px solid var(--lr-line); min-width:0; }
+#lumina-review-example .lr-list-heading { display:grid; gap:3px; padding:0 6px 16px; }
+#lumina-review-example .lr-cases { display:grid; gap:10px; }
+#lumina-review-example .lr-cases button { display:grid; gap:4px; text-align:left; min-width:0; }
+#lumina-review-example .lr-cases button strong { font-weight:600; }
+#lumina-review-example .lr-cases button span, #lumina-review-example .lr-cases button small { font-size:12px; }
+#lumina-review-example .lr-cases button[aria-pressed="true"] { background:var(--lr-soft); color:var(--lr-accent); border-color:var(--lr-accent); }
+#lumina-review-example .lr-content { padding:20px 22px; display:grid; align-content:start; gap:18px; min-width:0; }
+#lumina-review-example .lr-title { display:grid; gap:3px; }
+#lumina-review-example h2 { margin:0; font-size:20px; font-weight:600; }
+#lumina-review-example h3 { margin:0; font-size:15px; font-weight:600; }
+#lumina-review-example p { margin:0; }
+#lumina-review-example .lr-suggestion { display:grid; gap:8px; }
+#lumina-review-example .lr-tag { width:fit-content; color:var(--lr-accent); background:var(--lr-soft); border-radius:6px; padding:3px 8px; font-size:12px; }
+#lumina-review-example .lr-versions { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:12px; }
+#lumina-review-example .lr-version { background:var(--lr-paper); border:1px solid var(--lr-line); border-radius:12px; overflow:hidden; min-width:0; }
+#lumina-review-example .lr-version.lr-preserve { border-color:var(--lr-accent); }
+#lumina-review-example .lr-preview { background:var(--lr-stage); height:94px; display:flex; align-items:center; justify-content:center; gap:8px; color:var(--lr-muted); }
+#lumina-review-example .lr-preview i { width:20px; height:20px; }
+#lumina-review-example .lr-meta { padding:14px; display:grid; gap:9px; }
+#lumina-review-example .lr-choice { display:flex; gap:8px; align-items:center; font-weight:600; cursor:pointer; }
+#lumina-review-example .lr-choice input { width:17px; height:17px; accent-color:var(--lr-accent); flex-shrink:0; }
+#lumina-review-example details { color:var(--lr-muted); font-size:12px; }
+#lumina-review-example summary { cursor:pointer; }
+#lumina-review-example ul { padding-left:18px; margin:8px 0 0; }
+#lumina-review-example li { margin:4px 0; }
+#lumina-review-example .lr-result { border-top:1px solid var(--lr-line); padding-top:16px; display:grid; gap:4px; }
+#lumina-review-example .lr-result span { color:var(--lr-muted); }
+#lumina-review-example .lr-actions { display:flex; flex-wrap:wrap; gap:8px; }
+#lumina-review-example button.lr-primary { background:var(--lr-accent); border-color:var(--lr-accent); color:var(--lr-on); }
+#lumina-review-example button.lr-primary:hover:not(:disabled) { background:var(--lr-accent); }
+#lumina-review-example .lr-feedback { display:flex; flex-wrap:wrap; align-items:center; gap:8px; color:var(--lr-muted); min-height:40px; }
+#lumina-review-example .lr-states { display:flex; flex-wrap:wrap; gap:8px 20px; color:var(--lr-muted); font-size:12px; border-top:1px solid var(--lr-line); padding-top:14px; }
+@media(max-width:700px) { #lumina-review-example .lr-workspace { grid-template-columns:1fr; } #lumina-review-example .lr-list { border-right:0; border-bottom:1px solid var(--lr-line); padding:16px 14px; } #lumina-review-example .lr-cases { grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); } }
+@media(max-width:500px) { #lumina-review-example { padding:8px; } #lumina-review-example .lr-header { padding:14px; padding-right:90px; } #lumina-review-example .lr-content { padding:16px 14px; } }
+</style>
+<script>
+(() => {
+  const root=document.getElementById('lumina-review-example');
+  const cases={
+    exact:{title:'Uma foto, três cópias idênticas',count:'3 arquivos nas fontes · 1 conteúdo diferente',suggestion:'Centralizar o conteúdo uma vez. As três origens continuam registradas; não há diferença visual para escolher.',versions:[{id:'exact-photo',name:'Foto da câmera',info:'JPEG · 6000 × 4000',reason:'Igualdade de conteúdo confirmada nas três cópias.',copies:['Cartão da câmera · conectado','HD de viagens · conectado','HD antigo · última observação; desconectado']}],initial:['exact-photo']},
+    versions:{title:'Viagem · IMG_4821',count:'7 arquivos nas fontes · 3 versões diferentes',suggestion:'Preservar o original e revisar a edição proposta. A redução é sugerida para não centralizar; você pode mudar cada escolha.',versions:[{id:'original',name:'Original da câmera',info:'JPEG · 6000 × 4000',reason:'Metadados compatíveis com a captura da câmera.',copies:['Cartão da câmera · conectado','HD de viagens · conectado','Pasta do computador · conectado','Takeout baixado · conectado']},{id:'edit',name:'Edição provável',info:'JPEG · 4800 × 3200',reason:'Enquadramento diferente: pode ser uma edição relevante.',copies:['Pasta de edições · conectado','HD de viagens · conectado']},{id:'small',name:'Redução provável',info:'JPEG · 1280 × 853',reason:'Menor resolução e mesmo enquadramento; relação sugerida.',copies:['Pasta de compartilhamentos · conectado']}],initial:['original','edit']},
+    uncertain:{title:'Duas capturas muito parecidas',count:'2 arquivos nas fontes · relação ainda incerta',suggestion:'Preservar ambas por enquanto. Semelhança visual não confirma que uma foto seja versão da outra.',versions:[{id:'shot-a',name:'IMG_5100',info:'JPEG · captura 14:32:10',reason:'Primeira captura da sequência.',copies:['Cartão da câmera · conectado']},{id:'shot-b',name:'IMG_5101',info:'JPEG · captura 14:32:11',reason:'Instante diferente; pode ter valor próprio.',copies:['Cartão da câmera · conectado']}],initial:['shot-a','shot-b']}
+  };
+  const defaults=()=>({active:'versions',selected:{exact:['exact-photo'],versions:['original','edit'],uncertain:['shot-a','shot-b']},decisions:{exact:'em revisão',versions:'em revisão',uncertain:'em revisão'}});
+  let state=defaults(), previous=null;
+  function loadSaved(value){
+    const saved=value?.privateContent;
+    if(!saved||saved.schema!==1||!cases[saved.active])return;
+    const next=defaults(); next.active=saved.active;
+    for(const key of Object.keys(cases)){
+      if(Array.isArray(saved.selected?.[key])) next.selected[key]=saved.selected[key].filter(id=>cases[key].versions.some(v=>v.id===id));
+      if(['em revisão','adicionado ao plano','adiado','separar capturas'].includes(saved.decisions?.[key])) next.decisions[key]=saved.decisions[key];
+    }
+    state=next;
+  }
+  function save(){
+    const snapshot={schema:1,...JSON.parse(JSON.stringify(state))};
+    const modelContent={example:'Proposta fictícia de revisão do Lumina',currentCase:state.active,choices:state.selected,decisions:state.decisions};
+    const result=window.openai?.setWidgetState?.({modelContent,privateContent:snapshot});
+    result?.catch?.(()=>{});
+  }
+  function checkpoint(){previous=JSON.parse(JSON.stringify(state));}
+  function updateResult(){
+    const key=state.active, n=state.selected[key].length, total=cases[key].versions.length;
+    root.querySelector('[data-result]').textContent=n===1?'1 conteúdo escolhido para o acervo':`${n} conteúdos escolhidos para o acervo`;
+    root.querySelector('[data-effect]').textContent=`${total-n} ${total-n===1?'versão fica fora':'versões ficam fora'} da centralização. Os arquivos nas fontes permanecem onde estão.`;
+    root.querySelector('[data-apply]').disabled=n===0;
+    root.querySelector('[data-decision]').textContent=state.decisions[key];
+    const statusLabels={'em revisão':'Sem decisão','adicionado ao plano':'No plano','adiado':'Revisar depois','separar capturas':'Separação proposta'};
+    root.querySelectorAll('[data-list-state]').forEach(el=>{el.textContent=statusLabels[state.decisions[el.dataset.listState]];});
+    root.querySelector('[data-undo]').hidden=!previous;
+    root.querySelectorAll('[data-version]').forEach(el=>el.classList.toggle('lr-preserve',state.selected[key].includes(el.dataset.version)));
+  }
+  function render(){
+    const key=state.active,c=cases[key];
+    root.querySelectorAll('[data-case]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.case===key)));
+    root.querySelector('[data-title]').textContent=c.title;
+    root.querySelector('[data-count]').textContent=c.count;
+    root.querySelector('[data-suggestion]').textContent=c.suggestion;
+    root.querySelector('[data-versions]').innerHTML=c.versions.map(v=>`<article class="lr-version" data-version="${v.id}"><div class="lr-preview" role="img" aria-label="Espaço para prévia ilustrativa de ${v.name}"><i data-lucide="image" aria-hidden="true"></i><span>Prévia ilustrativa</span></div><div class="lr-meta"><h3>${v.name}</h3><span class="lr-muted">${v.info}</span><p>${v.reason}</p><label class="lr-choice"><input type="checkbox" value="${v.id}" ${state.selected[key].includes(v.id)?'checked':''}>Preservar no acervo</label><details><summary>${v.copies.length} ${v.copies.length===1?'origem':'cópias idênticas · ver origens'}</summary><ul>${v.copies.map(copy=>`<li>${copy}</li>`).join('')}</ul></details></div></article>`).join('');
+    root.querySelector('[data-separate]').hidden=key!=='uncertain';
+    root.querySelector('[data-feedback]').textContent='Escolha o que preservar; esta revisão não executa cópia.';
+    root.querySelectorAll('input[type="checkbox"]').forEach(input=>input.addEventListener('change',()=>{
+      checkpoint();state.selected[key]=[...root.querySelectorAll('input:checked')].map(el=>el.value);state.decisions[key]='em revisão';
+      root.querySelector('[data-feedback]').textContent='Escolha alterada. Confira o resultado antes de adicionar ao plano.';
+      updateResult();save();
+    }));
+    updateResult();
+    if(globalThis.lucide)lucide.createIcons({attrs:{width:20,height:20}});
+  }
+  root.querySelectorAll('[data-case]').forEach(button=>button.addEventListener('click',()=>{state.active=button.dataset.case;render();save();}));
+  root.querySelector('[data-apply]').addEventListener('click',()=>{checkpoint();state.decisions[state.active]='adicionado ao plano';root.querySelector('[data-feedback]').textContent='Escolha registrada neste exemplo. Cópia e proteção seriam executadas na etapa do plano.';updateResult();save();});
+  root.querySelector('[data-later]').addEventListener('click',()=>{checkpoint();state.decisions[state.active]='adiado';root.querySelector('[data-feedback]').textContent='Grupo deixado pendente. Os demais podem continuar.';updateResult();save();});
+  root.querySelector('[data-separate]').addEventListener('click',()=>{checkpoint();state.selected.uncertain=['shot-a','shot-b'];state.decisions.uncertain='separar capturas';render();root.querySelector('[data-feedback]').textContent='Registrada a proposta de separar as capturas. Ambas permanecem selecionadas.';save();});
+  root.querySelector('[data-undo]').addEventListener('click',()=>{if(!previous)return;state=previous;previous=null;render();root.querySelector('[data-feedback]').textContent='Última alteração desfeita neste exemplo.';save();});
+  loadSaved(window.openai?.widgetState);render();
+  window.addEventListener('openai:set_globals',event=>{
+    const incoming=event.detail?.globals?.widgetState;
+    if(!incoming)return;
+    if(JSON.stringify(incoming.privateContent)===JSON.stringify({schema:1,...state}))return;
+    loadSaved(incoming);previous=null;render();
+  });
+})();
+</script>

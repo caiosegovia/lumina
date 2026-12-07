@@ -85,6 +85,7 @@ export const api = {
   renameAlbum:(id:string,name:string)=>call<BatchResult>("rename_album",{id,name},()=>{demoAlbums=demoAlbums.map(album=>album.id===id?{...album,name}:album);return{affected:1}}),
   deleteAlbum:(id:string)=>call<BatchResult>("delete_album",{id},()=>{demoAlbums=demoAlbums.filter(album=>album.id!==id);return{affected:1}}),
   addToAlbum:(albumId:string,assetIds:string[])=>call<BatchResult>("add_assets_to_album",{albumId,assetIds},()=>({affected:assetIds.length})),
+  applyTags:(tagNames:string[],assetIds:string[])=>call<BatchResult>("apply_tags",{tagNames,assetIds},()=>{const names=[...new Set(tagNames.map(name=>name.trim().toLowerCase()))];if(!names.length||names.length>50||names.some(name=>!name||name.length>60))throw new Error("Tag inválida");demoAssets.filter(asset=>assetIds.includes(asset.id)).forEach(asset=>{asset.tags=[...new Set([...asset.tags,...names])]});return{affected:assetIds.length}}),
   applyTag:(tagName:string,assetIds:string[])=>call<BatchResult>("apply_tag",{tagName,assetIds},()=>{demoAssets.filter(a=>assetIds.includes(a.id)).forEach(a=>{if(!a.tags.includes(tagName))a.tags.push(tagName)});return{affected:assetIds.length}}),
   tags:()=>call<TagInfo[]>("list_tags",undefined,()=>[...new Set(demoAssets.flatMap(asset=>asset.tags))].map((name,index)=>({id:`tag-${index}`,name,assetCount:demoAssets.filter(asset=>asset.tags.includes(name)).length}))),
   people:()=>call<PersonInfo[]>("list_people",undefined,()=>[]),

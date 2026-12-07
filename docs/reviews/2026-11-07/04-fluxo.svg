@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1190" viewBox="0 0 1500 1190" role="img" aria-labelledby="title desc">
+<title id="title">Lumina: mapear primeiro, centralizar depois</title>
+<desc id="desc">Proposta de jornada em seis etapas. Fontes são lidas para um inventário persistente; decisões e plano precedem cópia verificada. Proteção independente é opcional e identificada separadamente. Nenhuma exclusão faz parte deste fluxo.</desc>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10" fill="none" stroke="#537563" stroke-width="1.8"/></marker><style>text{font-family:Inter,Segoe UI,Arial,sans-serif;fill:#20392c}.h{font-size:30px;font-weight:700}.t{font-size:20px;font-weight:700}.p{font-size:17px}.s{font-size:15px}.light{fill:#edf5ee}.muted{fill:#536b5d}.box{fill:#fffefa;stroke:#c7d4c9;stroke-width:1.5}.line{fill:none;stroke:#537563;stroke-width:2;marker-end:url(#arrow)}</style></defs>
+<rect width="1500" height="1190" fill="#f4f3ee"/>
+<rect width="1500" height="125" fill="#1b3028"/>
+<text x="48" y="53" class="h light">Lumina · de fontes dispersas a um acervo compreensível</text>
+<text x="48" y="91" class="p light">PROPOSTA PARA APROVAÇÃO · Windows · uso pessoal · cerca de 1 TB · nenhum desenvolvimento aplicado</text>
+
+<text x="48" y="166" class="t">1. Mapear todas as fontes, mesmo em sessões diferentes</text>
+<g transform="translate(48 191)"><rect class="box" width="325" height="88" rx="14"/><text x="20" y="34" class="t">Cartões e câmeras</text><text x="20" y="62" class="p muted">RAW, fotos e vídeos originais</text></g>
+<g transform="translate(407 191)"><rect class="box" width="325" height="88" rx="14"/><text x="20" y="34" class="t">HDs e pastas</text><text x="20" y="62" class="p muted">Arquivos e cópias existentes</text></g>
+<g transform="translate(766 191)"><rect class="box" width="325" height="88" rx="14"/><text x="20" y="34" class="t">Celular, drone e Meta</text><text x="20" y="62" class="p muted">Fontes disponíveis localmente</text></g>
+<g transform="translate(1125 191)"><rect class="box" width="325" height="88" rx="14"/><text x="20" y="34" class="t">Google Fotos</text><text x="20" y="62" class="p muted">Takeout; conexão a estudar</text></g>
+<path d="M210 279V310H750V335" class="line"/><path d="M570 279V310" fill="none" stroke="#537563" stroke-width="2"/><path d="M930 279V310H750" fill="none" stroke="#537563" stroke-width="2"/><path d="M1288 279V310H930" fill="none" stroke="#537563" stroke-width="2"/>
+<rect x="250" y="338" width="1000" height="114" rx="18" fill="#e2eee6" stroke="#90b19a" stroke-width="1.5"/>
+<text x="280" y="374" class="t">Inventário persistente · fontes somente leitura</text>
+<text x="280" y="405" class="p">O que existe · onde foi visto · quando · cobertura parcial/completa · erros e fontes offline</text>
+<text x="280" y="433" class="p muted">Inventariar não copia mídia. Um disco desconectado não apaga o conhecimento sobre a fonte.</text>
+<path d="M750 452V480" class="line"/>
+
+<g transform="translate(48 500)"><rect class="box" width="430" height="151" rx="16"/><text x="22" y="34" class="t">2. Confirmar e comparar</text><text x="22" y="66" class="p">Hash exato → cópias idênticas</text><text x="22" y="95" class="p">Semelhança → versões sugeridas</text><text x="22" y="125" class="s muted">Mostrar critérios, cobertura e o que é incerto</text></g>
+<g transform="translate(535 500)"><rect class="box" width="430" height="151" rx="16"/><text x="22" y="34" class="t">3. Revisar e planejar</text><text x="22" y="66" class="p">Caio confirma a versão preferida</text><text x="22" y="95" class="p">Simulação de espaço, datas e destino</text><text x="22" y="125" class="s muted">Manter alternativas; decidir por fonte</text></g>
+<g transform="translate(1022 500)"><rect class="box" width="430" height="151" rx="16"/><text x="22" y="34" class="t">4. Copiar e conferir</text><text x="22" y="66" class="p">Temporário → SHA-256 → promoção</text><text x="22" y="95" class="p">Acervo/AAAA/MM/nome-original.ext</text><text x="22" y="125" class="s muted">Retomada por item; nenhuma sobrescrita</text></g>
+<path d="M478 576H520" class="line"/><path d="M965 576H1007" class="line"/>
+<text x="1015" y="482" class="s" fill="#956016">APÓS APROVAÇÃO DO LOTE</text>
+
+<path d="M1237 651V683H750V715" class="line"/>
+<rect x="48" y="732" width="680" height="156" rx="16" fill="#fff4da" stroke="#d8b871" stroke-width="1.5"/>
+<text x="72" y="770" class="t">5. Proteger quando houver destino adequado</text>
+<text x="72" y="802" class="p">Hoje: um disco → conteúdo centralizado, sem proteção independente.</text>
+<text x="72" y="833" class="p">Depois: segundo dispositivo → cópia verificada + data + evidência.</text>
+<text x="72" y="864" class="s muted">Pasta sincronizada não comprova upload. Duas pastas não provam dois discos.</text>
+<rect x="770" y="732" width="680" height="156" rx="16" class="box"/>
+<text x="794" y="770" class="t">6. Conferir resultado e encerrar a fonte</text>
+<text x="794" y="802" class="p">Copiados · reaproveitados · falhas · pendências · próxima ação.</text>
+<text x="794" y="833" class="p">Política de cartão, HD e Google decidida separadamente.</text>
+<text x="794" y="864" class="s muted">Este plano gera evidências e simulação; não executa exclusões.</text>
+
+<text x="48" y="942" class="t">Como sustentar o fluxo sem reescrever o stack</text>
+<rect x="48" y="966" width="430" height="127" rx="14" class="box"/><text x="70" y="999" class="t">Interface React / Tauri</text><text x="70" y="1029" class="p">Passo atual, motivo e próxima ação</text><text x="70" y="1059" class="p">Uma tradução de estados; foco e erro claros</text>
+<rect x="535" y="966" width="430" height="127" rx="14" class="box"/><text x="557" y="999" class="t">Catálogo SQLite e planos</text><text x="557" y="1029" class="p">Observações, conteúdo, ocorrências, decisões</text><text x="557" y="1059" class="p">Migrações seguras; histórico reversível</text>
+<rect x="1022" y="966" width="430" height="127" rx="14" class="box"/><text x="1044" y="999" class="t">Motor Rust e fila durável</text><text x="1044" y="1029" class="p">I/O limitado, cópia verificada e retomada</text><text x="1044" y="1059" class="p">ExifTool / FFmpeg / FFprobe isolados</text>
+<path d="M478 1029H520" class="line"/><path d="M965 1029H1007" class="line"/>
+<text x="48" y="1145" class="p muted">Regras transversais: preservar fontes · não confundir estimativa com prova · nenhuma exclusão automática · ação humana rastreável</text>
+</svg>

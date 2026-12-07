@@ -16,10 +16,23 @@ const attentionStates=new Set(["paused","ready","waiting_space","batch_pending",
 export function jobBucket(state:string):JobBucket {
   if(activeStates.has(state))return "active";
   if(attentionStates.has(state))return "attention";
-  return "history";
+  return state==="completed"||state==="canceled" ? "history" : "attention";
+}
+
+export function jobOperationLabel(job:JobOverview):string {
+  if(job.operation==="verification"||job.sourcePath==="lumina://verification")return "Verificação da réplica";
+  if(job.operation==="source_sync"||job.stage.startsWith("sync_"))return "Atualização da fonte";
+  if(job.operation==="protection"||job.sourcePath==="lumina://maintenance")return "Cópia de proteção";
+  return "Importação";
+}
+export function jobCompletionMessage(job:JobOverview):string {
+  return `${jobOperationLabel(job)} de ${job.sourceName} concluída${job.failed>0?` com ${job.failed} falhas`:""}`;
 }
 
 export function jobNextStep(job:JobOverview):string {
+  if(job.state==="completed"&&jobOperationLabel(job)==="Verificação da réplica")return "A conferência da réplica terminou. Consulte o resultado; ela não confirma upload em nuvem ou outro disco físico.";
+  if(job.state==="completed"&&jobOperationLabel(job)==="Atualização da fonte")return "O inventário desta fonte foi atualizado. Nenhum arquivo foi copiado ou removido.";
+  if(job.state==="completed"&&jobOperationLabel(job)==="Cópia de proteção")return "A cópia de proteção terminou. Consulte a saúde e a data de verificação; outra pasta no mesmo disco não comprova proteção independente.";
   return ({
     ready:"A análise terminou. Revise a seleção para iniciar a importação.",
     paused:"Este trabalho está parado por sua solicitação. Retome ou cancele quando quiser.",
@@ -32,7 +45,7 @@ export function jobNextStep(job:JobOverview):string {
     failed:"Consulte o motivo e tente novamente apenas os itens com falha.",
     completed:"Importação e etapas solicitadas encerradas.",
     canceled:"Trabalho encerrado por solicitação do usuário.",
-  } as Record<string,string>)[job.state] || "O trabalho está avançando automaticamente.";
+  } as Record<string,string>)[job.state] || (activeStates.has(job.state)?"O trabalho está avançando automaticamente.":"Estado não reconhecido. Atualize as atividades e consulte o diagnóstico antes de continuar.");
 }
 
 export const isJobPollingFast=(jobs:JobOverview[])=>jobs.some(job=>jobBucket(job.state)==="active");
@@ -55,4 +68,22 @@ export function heartbeatLabel(job:JobOverview,now=Date.now()):string {
   const seconds=Math.floor(Math.max(0,now-new Date(job.updatedAt).getTime())/1000);
   const duration=seconds<60?`${seconds}s`:`${Math.floor(seconds/60)} min`;
   return jobHeartbeat(job,now)==="waiting"?`Na fila há ${duration}`:`Sem atualização de progresso há ${duration}; isso não confirma um travamento`;
+}
+
+export const jobStageLabels: Record<string, string> = {
+  discovery: "Inventariando pastas", inventory:"Inventário rápido", confirmation:"Confirmando conteúdo", metadata: "Identificando datas e câmeras",
+  validation: "Verificando os arquivos", hashing: "Comparando com sua biblioteca",
+  technical_enrichment: "Organizando formatos e detalhes técnicos",
+  deduplication: "Organizando os resultados", copying: "Copiando com segurança",
+  thumbnail: "Preparando a galeria", backup: "Criando a cópia de proteção",
+  verification: "Conferindo a integridade da réplica", verification_error: "Revisando falhas da réplica",
+  backing_up: "Finalizando a cópia de proteção", ready: "Análise pronta",
+  space_check: "Espaço insuficiente para continuar",
+  protection_pending:"Acervo pronto; proteção pendente", backup_space_check:"Aguardando espaço na réplica",
+  completed: "Importação concluída",
+  sync_inventory:"Preparando atualização da fonte",sync_reconcile:"Comparando fonte e catálogo"
+};
+
+export function copyEvidenceLabel(state?:string):string {
+  return ({pending:"Pendente",copying:"Copiando",verified:"Cópia verificada",error:"Falha na verificação"} as Record<string,string>)[state || ""] || "Sem confirmação";
 }

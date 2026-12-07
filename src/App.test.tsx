@@ -53,7 +53,7 @@ describe("fluxo principal do aplicativo", () => {
     expect(await screen.findByRole("progressbar", { name: "Progresso geral da importação" })).toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: "Progresso da etapa" })).toBeInTheDocument();
     expect(screen.getByText(/Acervo:/)).toBeInTheDocument();
-    expect(screen.getByText(/Backup:/)).toBeInTheDocument();
+    expect(screen.getByText(/Réplica:/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Pausar" }));
     expect(await screen.findByText("Importação pausada")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Retomar" }));

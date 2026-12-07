@@ -1,6 +1,12 @@
 # Lumina
 
-Versão em desenvolvimento: **0.30.0-beta.1**. Escopo/estado: [produto 0.30](PRODUCT-STATUS-0.30.md); review visual e roteiro: [frontend 0.30](FRONTEND-REVIEW-0.30.md); [entregas históricas da 0.29.1](RELEASE-0.29.1-BETA.md) e [aceite homologado](VALIDATION-0.29.1-BETA.md). A [arquitetura da busca](ARCHITECTURE-0.29.md) permanece vigente.
+Estado local: [catálogo global, revisão, acervo, Biblioteca, proteção e continuidades, incluindo o pacote de 04/12/2026](docs/research/2026-11-22-capturas-acervo.md). O [plano consolidado](docs/research/2026-11-19-plano-consolidado.md) define o escopo. A Biblioteca oferece exploração local por lugar e período, coleções geográficas e tags/álbuns específicos por versão, com herança da captura e desfazer. O comparador apresenta sugestões de bursts com frações de segundo, confirmação manual e dispensa persistente. A comparação apresenta indícios de recorte/tratamento de fotos e amostragem temporal de imagem/áudio de vídeos. O catálogo tem backup periódico opcional, retenção de versões automáticas e envio retomável de pacotes ao Drive. A integração com uma conta Google real, a escala do acervo e o aceite final da experiência continuam pendentes.
+
+Entrega anterior de 07/11/2026: [fases 0 e 1 — o que mudou, validação e como conferir](docs/PHASE-0-1-DELIVERY.md). Contrato: [escopo e estados](docs/PHASE-0-1-CONTRACT.md).
+
+Versão de testes local: **0.30.0-beta.2** — [novidades e limites](RELEASE-0.30-BETA.2.md), [roteiro de testes e recuperação](VALIDATION-0.30-BETA.2.md). Escopo/estado: [produto 0.30](PRODUCT-STATUS-0.30.md); review visual e roteiro: [frontend 0.30](FRONTEND-REVIEW-0.30.md); [entregas históricas da 0.29.1](RELEASE-0.29.1-BETA.md) e [aceite homologado](VALIDATION-0.29.1-BETA.md). A [arquitetura da busca](ARCHITECTURE-0.29.md) permanece vigente.
+
+Pacote privado de testes: [ZIP para Windows x64](artifacts/releases/Lumina-0.30.0-beta.2-windows-x64.zip). Extraia tudo e abra `Iniciar-teste.cmd` para usar um perfil separado. A entrega reúne 520 testes aprovados, validação dos instaladores e uma amostra de 40 mídias reais; o aceite pessoal permanece pendente.
 
 Fontes vigentes: [escopo preservado](SCOPE-0.22.2.md), [contrato não funcional](NFR-0.22.2-RESILIENCE.md), [arquitetura-alvo](ARCHITECTURE-0.22.2.md), [auditoria arquitetural](ARCHITECTURE-AUDIT-0.22.2.md), [plano de remediação](REMEDIATION-0.22.2.md) e [matriz de rastreabilidade](TRACEABILITY-0.22.2.md).
 
@@ -57,9 +63,10 @@ npm.cmd run dev
 ```powershell
 npm.cmd test
 npm.cmd run build
-cargo test --manifest-path src-tauri/Cargo.toml
+cargo test --manifest-path src-tauri/Cargo.toml -- --test-threads=1
 npm.cmd run test:browser # com o servidor Vite ativo
 npm.cmd run test:frontend # revisão responsiva e busca, Vite ativo
+npm.cmd run test:curation # Tauri/WebView2, mídias sintéticas; compilar frontend e executável antes
 node scripts/smoke-desktop.mjs "C:\caminho\extraido\lumina.exe" # catálogo isolado
 ```
 

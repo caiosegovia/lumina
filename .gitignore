@@ -26,6 +26,8 @@ catalog.sqlite*
 *.log
 *.pid
 lumina-diagnostics-*.json
+__pycache__/
+*.py[cod]
 
 # Secrets and machine-local configuration
 .env

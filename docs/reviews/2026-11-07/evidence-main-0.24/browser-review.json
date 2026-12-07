@@ -1,0 +1,522 @@
+{
+  "results": [
+    {
+      "name": "Visão geral",
+      "metrics": {
+        "width": 1400,
+        "scrollWidth": 1400,
+        "buttons": 26,
+        "text": "L\nLumina\nMinha biblioteca\nNova importação\nVisão geral\nBiblioteca\nDescobrir\nRevisão\nFontes\nDuplicatas\nÁlbuns\nAtividade\nProteção\nACERVO MESTRE\nD:\\Lumina\\Originais\nVisão geral\nBiblioteca saudável\n\nVISÃO GERAL\n\n18 memórias · 197 MB\n\n17 de set. de 2026, 14:34 até 18 de nov. de 2026, 14:00\n\nExibindo snapshot salvo · 07/11/2026, 09:58:48\nAtualizar visão\nImportar mídia\n\nCOMPOSIÇÃO\n\nFotos e vídeos\n18\narquivos\nFotos\n15 · 108,3 MB\n83%\nVídeos\n3 · 88,6 MB\n17%\n\nRITMO DO ACERVO\n\nVolume capturado nos últimos 12 meses ativos\n197 MB\n2026-11\n11\n\nLINHA DO TEMPO\n\nVolume por ano\n2026\n18 · 197 MB\n\nINVENTÁRIO TÉCNICO\n\nInventário técnico\nFormatos de arquivo\nJPEG\nphoto · suporte complete\n15 · 108,3 MB\nVídeo\nvideo · suporte partial\n3 · 88,6 MB\nEquipamentos normalizados\nCanon EOS R6\n10\n78,8 MB\nDJI Mini 4 Pro\n4\n68,9 MB\nAtualizar inventário técnico\n\nCONTEÚDO EM VÁRIAS ORIGENS\n\n2 grupos conhecidos\nOcorrências adicionais\n35,5 MB\nCom proteção suficiente para futura revisão\n19,7 MB\n\nEstimativa informativa baseada em conteúdo idêntico. Nenhum arquivo será removido automaticamente.\n\nAnalisar ocorrências\n\nINSIGHTS SOB SEU CONTROLE\n\nAnalise uma amostra ou aprofunde um período\nAno\nTodo o acervo\n2026\nMês\nAno completo\njaneiro\nfevereiro\nmarço\nabril\nmaio\njunho\njulho\nagosto\nsetembro\noutubro\nnovembro\ndezembro\nGerar amostra\nAnálise completa\n\nDESEMPENHO MEDIDO\n\nComparativo dos últimos processamentos\nMais recente\n18 itens · 197 MB\n24s\nAnálise\nLeitura\nCópia\nPreviews\nDiagnóstico da visão geral"
+      },
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                "p:nth-child(3)"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".dashboard-freshness"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 10.0pt (13.3333px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Biblioteca",
+      "metrics": {
+        "width": 1400,
+        "scrollWidth": 1400,
+        "buttons": 63,
+        "text": "L\nLumina\nMinha biblioteca\nNova importação\nVisão geral\nBiblioteca\nDescobrir\nRevisão\nFontes\nDuplicatas\nÁlbuns\nAtividade\nProteção\nACERVO MESTRE\nD:\\Lumina\\Originais\nBiblioteca\nBiblioteca saudável\n18 mídias\n197 MB no resultado atual\nTodas\n18\nFotos\n15\nVídeos\n3\nRAW\n0\nFavoritas\n0\nSem proteção\n0\nEm várias origens 2\nMetadados pendentes 0\n2026\n18 · 197 MB\nPor mês\nMais recentes\nConfortável\nSalvar visão\nFiltros\nNovembro de 2026 6\nVÍDEO\nDJI_2400.MOV\nDJI Mini 4 Pro\nRevisar\nIMG_2401.JPG\nCanon EOS R6\n★\n3\nIMG_2402.JPG\nCanon EOS R6\n★★\nIMG_2403.JPG\niPhone 15 Pro\n★★★\nIMG_2404.JPG\nCanon EOS R6\n★★★★\nDJI_2405.JPG\nDJI Mini 4 Pro\nOutubro de 2026 6\nIMG_2408.JPG\nCanon EOS R6\n★★★\nIMG_2409.JPG\niPhone 15 Pro\n★★★★\nDJI_2410.JPG\nDJI Mini 4 Pro\nIMG_2411.JPG\nCanon EOS R6\n★\nVÍDEO\nIMG_2406.MOV\niPhone 15 Pro\n★\n3\nIMG_2407.JPG\nCanon EOS R6\nRevisar\n★★\nSetembro de 2026 6\nIMG_2416.JPG\nCanon EOS R6\n★\nIMG_2417.JPG\nCanon EOS R6\n★★\nVÍDEO\nIMG_2412.MOV\niPhone 15 Pro\n★★\nIMG_2413.JPG\nCanon EOS R6\n★★★\nIMG_2414.JPG\nCanon EOS R6\nRevisar\n★★★★\nDJI_2415.JPG\nDJI Mini 4 Pro\n\nTodas as 18 mídias carregadas"
+      },
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de DJI_2400.MOV\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de IMG_2401.JPG\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de IMG_2402.JPG\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de IMG_2403.JPG\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de IMG_2404.JPG\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de DJI_2405.JPG\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de IMG_2408.JPG\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de IMG_2409.JPG\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de DJI_2410.JPG\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de IMG_2411.JPG\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de IMG_2406.MOV\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de IMG_2407.JPG\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de IMG_2416.JPG\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de IMG_2417.JPG\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de IMG_2412.MOV\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Descobrir",
+      "metrics": {
+        "width": 1400,
+        "scrollWidth": 1400,
+        "buttons": 30,
+        "text": "L\nLumina\nMinha biblioteca\nNova importação\nVisão geral\nBiblioteca\nDescobrir\nRevisão\nFontes\nDuplicatas\nÁlbuns\nAtividade\nProteção\nACERVO MESTRE\nD:\\Lumina\\Originais\nDescobrir\nBiblioteca saudável\n\nDESCOBERTA LOCAL E EXPLICÁVEL\n\nRedescubra sua biblioteca\n\nMemórias, lugares, viagens, sequências e imagens parecidas identificadas somente neste computador.\n\nRecalcular lugares\nAnálise atualizada\nProcessamento\nLimite global para tarefas de disco em segundo plano.\nEconomia\nEquilibrado\nDesempenho\nCuradoria de bursts\nRegra aplicada pela ação de curadoria.\nEquilibrada\nPriorizar qualidade\nRevisar todas\n0 com GPS\n0 com lugar\n0 para revisar\nResolução local e privada; os arquivos originais não são alterados.\n15 de 15 imagens analisadas\nÍndice visual atualizado\nMemórias\n\nRegistros deste período em outros anos.\n\n1\nMemórias de 2025\n6 registros deste período\nComparar\nIMG_2406.MOV\nIMG_2407.JPG\nIMG_2408.JPG\nIMG_2409.JPG\nDJI_2410.JPG\nIMG_2411.JPG\nBursts\n\nRajadas coerentes por horário, equipamento e semelhança visual.\n\n1\nBurst com 4 registros\nCanon EOS R6\nComparar\nIMG_2402.JPG\nIMG_2403.JPG\nIMG_2404.JPG\nDJI_2405.JPG\nVisualmente parecidas\n\nSugestões por aparência; não são tratadas como duplicatas.\n\n1\nPossível variação\n94% de proximidade visual\n94%\nComparar\nDJI_2400.MOV\nIMG_2401.JPG\nVocê sempre decide\n\nSimilaridade é apenas uma sugestão de curadoria. O Lumina não exclui, move nem altera seus originais."
+      },
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                "p:nth-child(3)"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".location-summary > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 10.0pt (13.3333px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".discovery-index > div:nth-child(2) > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.36 (foreground color: #69766f, background color: #f0f7f3, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".discovery-shelf:nth-child(6) > .discovery-shelf-heading > div > p"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".discovery-shelf:nth-child(7) > .discovery-shelf-heading > div > p"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".discovery-shelf:nth-child(8) > .discovery-shelf-heading > div > p"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Revisão",
+      "metrics": {
+        "width": 1400,
+        "scrollWidth": 1400,
+        "buttons": 24,
+        "text": "L\nLumina\nMinha biblioteca\nNova importação\nVisão geral\nBiblioteca\nDescobrir\nRevisão\nFontes\nDuplicatas\nÁlbuns\nAtividade\nProteção\nACERVO MESTRE\nD:\\Lumina\\Originais\nRevisão\nBiblioteca saudável\nCentral de revisão\n\nTudo que merece uma decisão humana, reunido por prioridade.\n\nReparar previewsCompletar metadadosDesfazer última alteração\nAtualizar\nRevisar depois\n3\nItens separados por você\nDatas suspeitas\n0\nDatas obtidas do arquivo ou fora do intervalo esperado\nPreviews pendentes\n2\nMiniaturas ausentes ou com falha\nMetadados incompletos\n3\nInformações técnicas ainda não enriquecidas\nFalhas técnicas\n1\nPreviews ou metadados que precisam de uma nova tentativa\nProteção pendente\n6\nMídias sem réplica verificada\nDuplicatas sem decisão\n2\nGrupos exatos aguardando revisão"
+      },
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                "p"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Fontes",
+      "metrics": {
+        "width": 1400,
+        "scrollWidth": 1400,
+        "buttons": 17,
+        "text": "L\nLumina\nMinha biblioteca\nNova importação\nVisão geral\nBiblioteca\nDescobrir\nRevisão\nFontes\nDuplicatas\nÁlbuns\nAtividade\nProteção\nACERVO MESTRE\nD:\\Lumina\\Originais\nFontes\nBiblioteca saudável\nDe onde vêm suas mídias\n\nFontes continuam inventariadas quando offline.\n\nAtualizar conectadas\nAdicionar fonte\nCartão Canon\n\nEOS_DIGITAL · E:\\DCIM\n\nÚltima análise\n7 de nov. de 2026, 09:58\nMídias encontradas\n428\nConectada\nAtualizar\nHD Fotos Antigas\n\nARQUIVO_2TB · F:\\Fotos\n\nÚltima análise\n30 de out. de 2026, 09:58\nMídias encontradas\n12840\nOffline\nAtualizar"
+      },
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                "div:nth-child(1) > p"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Duplicatas",
+      "metrics": {
+        "width": 1400,
+        "scrollWidth": 1400,
+        "buttons": 24,
+        "text": "L\nLumina\nMinha biblioteca\nNova importação\nVisão geral\nBiblioteca\nDescobrir\nRevisão\nFontes\nDuplicatas\nÁlbuns\nAtividade\nProteção\nACERVO MESTRE\nD:\\Lumina\\Originais\nDuplicatas\nBiblioteca saudável\nDuplicatas exatas\n\nMesmo conteúdo agrupado; nada é excluído.\n\nAtualizar\nDuplicatas encontradas\n18 mídias catalogadas\n20 ocorrências ativas\n2 de 2 fontes conectadas\nÚltima análise: 7 de nov. de 2026, 09:58\nTodas\n2\nPendentes\n2\nProtegidas\n2\nRevisar\n0\nElegíveis\n2\nOrdenar por\nMaior espaço\nMais cópias\nNome\nPlano de limpeza seguro\n\nSimule candidatas e espaço potencial. Esta beta não remove arquivos.\n\nGerar plano\nIMG_2407.JPG\n9,6 MB por arquivo\n3 cópias\n+ 19,2 MB\nProtegida\nSem decisão\nIMG_2402.JPG\n5,1 MB por arquivo\n3 cópias\n+ 10,1 MB\nProtegida\nSem decisão"
+      },
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                ".section-heading > div > p"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".status-pill"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.27 (foreground color: #b87920, background color: #fff2d9, font size: 8.3pt (11.04px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "label"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(1) > .duplicate-summary > .duplicate-pill:nth-child(2)"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.21 (foreground color: #69766f, background color: #f0f2ed, font size: 8.3pt (11.04px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(1) > .duplicate-summary > .decision.pending.duplicate-pill"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.27 (foreground color: #b87920, background color: #fff2d9, font size: 8.3pt (11.04px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(2) > .duplicate-summary > .duplicate-pill:nth-child(2)"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.21 (foreground color: #69766f, background color: #f0f2ed, font size: 8.3pt (11.04px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(2) > .duplicate-summary > .decision.pending.duplicate-pill"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.27 (foreground color: #b87920, background color: #fff2d9, font size: 8.3pt (11.04px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Álbuns",
+      "metrics": {
+        "width": 1400,
+        "scrollWidth": 1400,
+        "buttons": 21,
+        "text": "L\nLumina\nMinha biblioteca\nNova importação\nVisão geral\nBiblioteca\nDescobrir\nRevisão\nFontes\nDuplicatas\nÁlbuns\nAtividade\nProteção\nACERVO MESTRE\nD:\\Lumina\\Originais\nÁlbuns\nBiblioteca saudável\nÁlbuns\n\nAgrupe memórias sem duplicar originais.\n\nNovo álbum\nViagens\n\n5 itens\n\nRenomear\nExcluir\nFamília\n\n12 itens\n\nRenomear\nExcluir\nTags\n\nRenomeie ou remova classificações do catálogo sem alterar as mídias.\n\nviagem · 5\n Pessoas\n\nIdentidades organizadas somente no catálogo local. Selecione mídias na galeria para associá-las; nenhum dado é enviado para a nuvem.\n\nAdicionar pessoa"
+      },
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                "div > p"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Atividade",
+      "metrics": {
+        "width": 1400,
+        "scrollWidth": 1400,
+        "buttons": 20,
+        "text": "L\nLumina\nMinha biblioteca\nNova importação\nVisão geral\nBiblioteca\nDescobrir\nRevisão\nFontes\nDuplicatas\nÁlbuns\nAtividade\nProteção\nACERVO MESTRE\nD:\\Lumina\\Originais\nAtividade\nBiblioteca saudável\n\nTRABALHOS E IMPORTAÇÕES\n\nAtividade da biblioteca\n\nAcompanhe o que está acontecendo e o que precisa da sua atenção.\n\n0\nem andamento\n0\naguardando você\nVisão geral\n0\nEm execução\n0\nAtenção\n0\nHistórico\n0\nTudo em ordem\n\nNenhum trabalho precisa da sua atenção.\n\nOrganização em segundo plano\n\nO Lumina prepara a biblioteca sem interromper seu uso.\n\nPreviews\nATUALIZADO\n18 concluídos\nDiagnósticos e relatórios"
+      },
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                "p:nth-child(3)"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".background-work-heading > div > p"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.21 (foreground color: #69766f, background color: #f0f2ed, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".technical-tools > summary"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Proteção",
+      "metrics": {
+        "width": 1400,
+        "scrollWidth": 1400,
+        "buttons": 23,
+        "text": "L\nLumina\nMinha biblioteca\nNova importação\nVisão geral\nBiblioteca\nDescobrir\nRevisão\nFontes\nDuplicatas\nÁlbuns\nAtividade\nProteção\nACERVO MESTRE\nD:\\Lumina\\Originais\nProteção\nBiblioteca saudável\nProteção e armazenamento\n\nGerencie a cópia-mestre e a fila independente de proteção.\n\nExportar diagnósticoLimpar cacheReconstruir miniaturas\nVerificar agora\nRequer atenção\nSaúde da biblioteca\n\n1 pontos merecem sua atenção.\n\n1/2\nverificações saudáveis\nRéplica local\n6 mídias aguardando proteção\nAtenção\nVer detalhes técnicos e verificações saudáveis\nAcervo mestre\n\nD:\\Lumina\\Originais\n\nRéplica local\n\nG:\\Meu Drive\\Lumina Backup\n\nNuvem Google\n\nEstado desconhecido\n\nSaúde das miniaturas\n\n16 válidas · 2 para reparar\n\nReparar pendências\nFila de proteção\n12\nPENDENTES\n0\nEM CÓPIA\n0\nPROTEGIDOS\n0\nFALHAS\n\n1,9 GB aguardando proteção\n\nProteger agora\nAlterar réplica\nEscolher\nSalvar réplica\nMigrar acervo-mestre\n\nTodos os originais serão copiados e verificados antes da troca do catálogo.\n\nEscolher\nMigrar com verificação"
+      },
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                ".section-heading > div:nth-child(1) > p"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "div:nth-child(1) > .status-pill.warning"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.27 (foreground color: #b87920, background color: #fff2d9, font size: 8.3pt (11.04px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".warning > .status-pill.warning"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.27 (foreground color: #b87920, background color: #fff2d9, font size: 8.3pt (11.04px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "span:nth-child(1) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.21 (foreground color: #69766f, background color: #f0f2ed, font size: 6.0pt (8px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "span:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.21 (foreground color: #69766f, background color: #f0f2ed, font size: 6.0pt (8px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "span:nth-child(3) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.21 (foreground color: #69766f, background color: #f0f2ed, font size: 6.0pt (8px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "span:nth-child(4) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.21 (foreground color: #69766f, background color: #f0f2ed, font size: 6.0pt (8px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "import-dialog",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": [
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de DJI_2400.MOV\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de IMG_2401.JPG\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.04 (foreground color: #69766f, background color: #e3f0e9, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de IMG_2402.JPG\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.04 (foreground color: #69766f, background color: #e3f0e9, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de IMG_2403.JPG\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de IMG_2404.JPG\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de DJI_2405.JPG\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de IMG_2408.JPG\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de IMG_2409.JPG\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de DJI_2410.JPG\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de IMG_2411.JPG\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de IMG_2406.MOV\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "button[aria-label=\"Abrir detalhes de IMG_2407.JPG\"] > div:nth-child(2) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #69766f, background color: #f4f3ee, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "library-1280",
+      "metrics": {
+        "width": 1280,
+        "scrollWidth": 1345
+      }
+    },
+    {
+      "name": "library-1000",
+      "metrics": {
+        "width": 1000,
+        "scrollWidth": 1301
+      }
+    }
+  ],
+  "errors": []
+}

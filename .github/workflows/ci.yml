@@ -34,22 +34,44 @@ jobs:
         run: npx playwright install chromium
       - name: Check frontend interactions and responsive geometry
         run: npm run test:frontend -- --serve
+      - name: Check accessibility and recoverable phase one flows
+        run: npm run test:phase1 -- --serve
       - name: Upload frontend evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: frontend-review
-          path: artifacts/0.30/frontend
+          path: |
+            artifacts/0.30/frontend
+            artifacts/phase-1
           if-no-files-found: ignore
       - name: Audit frontend dependencies
         run: npm audit --audit-level=moderate
       - name: Check Rust formatting
         run: cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
+      - name: Check Rust lints
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
       - name: Test Rust core
         # The suite includes large-catalog stress tests and process timeout
         # tests. Serial execution prevents CPU-starved Windows runners from
         # turning the process assertions into timing flakes.
         run: cargo test --manifest-path src-tauri/Cargo.toml -- --test-threads=1
+      - name: Build Windows development executable
+        run: cargo build --manifest-path src-tauri/Cargo.toml
+      - name: Check curation, version organization, bursts, videos and backups in WebView2
+        run: npm run test:curation
+      - name: Upload synthetic desktop evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: curation-places-evidence
+          path: |
+            artifacts/curation-merge/*/result.json
+            artifacts/curation-merge/*/video-backups.json
+            artifacts/curation-merge/*/version-organization-bursts.json
+            artifacts/curation-merge/*/failure.json
+            artifacts/curation-merge/*/*.png
+          if-no-files-found: ignore
       - name: Verify bundled media tools
         shell: powershell
         run: |
