@@ -7,10 +7,14 @@ import {join,resolve} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import {qaRoot} from './beta-native-utils.mjs';
-const qa=qaRoot('artifacts/beta-0.30.0-beta.2'),root=qaRoot(join(qa,`launcher-${Date.now()}`));
+const version=process.env.LUMINA_BETA_VERSION||'0.30.0-beta.2';
+const qa=qaRoot(process.env.LUMINA_BETA_QA_ROOT||'artifacts/beta-0.30.0-beta.2'),root=qaRoot(join(qa,`launcher-${Date.now()}`));
 cpSync(join(qa,'portable-candidate'),join(root,'Lumina-portable'),{recursive:true});
-for(const [source,target] of [['beta-launcher.ps1','Iniciar-teste.ps1'],['beta-launcher.cmd','Iniciar-teste.cmd'],['beta-diagnostics.ps1','Coletar-diagnostico.ps1']])cpSync(resolve('scripts',source),join(root,target));
-const local=join(root,'local-data'),profile=join(local,'LuminaBetaTests','0.30.0-beta.2'),logs=join(profile,'Lumina','diagnostics');mkdirSync(local);
+for(const [source,target] of [['beta-launcher.ps1','Iniciar-teste.ps1'],['beta-launcher.cmd','Iniciar-teste.cmd'],['beta-diagnostics.ps1','Coletar-diagnostico.ps1']]){
+ const content=readFileSync(resolve('scripts',source),'utf8').replace(/^\uFEFF/,'').replaceAll('0.30.0-beta.2',version);
+ writeFileSync(join(root,target),(target.endsWith('.ps1')?'\uFEFF':'')+content);
+}
+const local=join(root,'local-data'),profile=join(local,'LuminaBetaTests',version),logs=join(profile,'Lumina','diagnostics');mkdirSync(local);
 const port=await new Promise(done=>{const s=createServer();s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>done(p));});});
 const env={...process.env,LOCALAPPDATA:local,WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:`--remote-debugging-port=${port}`};
 let browser,exited=false;const errors=[];
@@ -20,7 +24,9 @@ try{
  const page=browser.contexts()[0].pages()[0];page.on('pageerror',e=>errors.push(String(e)));
  await page.waitForFunction(()=>typeof window.__TAURI_INTERNALS__?.invoke==='function');
  await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('create_global_catalog'));
- await page.reload();await expect(page.getByLabel('Versão do aplicativo')).toContainText('0.30.0-beta.2');
+ await page.reload();
+ if(version==='0.30.0-beta.3')await page.getByRole('button',{name:'Configurações',exact:true}).click();
+ await expect(page.getByLabel('Versão do aplicativo')).toContainText(version);
  assert(existsSync(join(profile,'Lumina','global-catalog','catalog.json')),'Catalog must be in the launcher profile');
  await page.screenshot({path:join(root,'launcher.png'),fullPage:true});
  await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('quit_desktop')).catch(()=>{});

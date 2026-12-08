@@ -29,6 +29,7 @@ describe("fluxo principal do aplicativo", () => {
     const user = userEvent.setup();
     render(<App />);
 
+    await user.click(await screen.findByRole("button",{name:"Biblioteca anterior"}));
     expect(await screen.findByText("Crie sua biblioteca")).toBeInTheDocument();
     const master = screen.getByLabelText("Pasta-mestre");
     const backup = screen.getByLabelText("Pasta de backup");

@@ -18,6 +18,14 @@ beforeEach(()=>{
 });
 afterEach(()=>{cleanup();vi.restoreAllMocks();});
 const mount=()=>render(<GlobalLibrary revision="1" onReview={vi.fn()} onChanged={vi.fn()}/>);
+it("consulta fotos conhecidas antes da cópia e separa o filtro de cópias registradas",async()=>{
+ const known=vi.spyOn(globalApi,"knownLibrary").mockResolvedValue({items:[{...first,archivedVersions:0,pendingVersions:2}]});
+ const user=userEvent.setup();render(<GlobalLibrary known revision="1" onReview={vi.fn()} onChanged={vi.fn()}/>);
+ expect(await screen.findByText("Só nas fontes",{selector:"small"})).toBeVisible();
+ expect(globalApi.library).not.toHaveBeenCalled();
+ await user.click(screen.getByRole("button",{name:"Com cópia no acervo"}));
+ await waitFor(()=>expect(known).toHaveBeenLastCalledWith(0,expect.objectContaining({text:""}),undefined,"archived"));
+});
 it("uma captura mostra suas versões sem multiplicar as cópias da fonte",async()=>{
  const user=userEvent.setup();mount();await user.click(await screen.findByRole("button",{name:/photo.jpg.*2 versão/}));
  expect(await screen.findByRole("group",{name:"Versões preservadas na biblioteca"})).toBeInTheDocument();
@@ -27,6 +35,7 @@ it("uma captura mostra suas versões sem multiplicar as cópias da fonte",async(
 it("envia a categoria e os filtros aplicados sem consultar a cada tecla",async()=>{
  const user=userEvent.setup();mount();await screen.findByRole("button",{name:/photo.jpg.*2 versão/});const initial=vi.mocked(globalApi.library).mock.calls.length;
  await user.type(screen.getByLabelText("Nome, equipamento ou local"),"Campinas");expect(globalApi.library).toHaveBeenCalledTimes(initial);
+ await user.click(screen.getByRole("button",{name:"Filtros e coleções"}));
  await user.selectOptions(screen.getByLabelText("Categoria ou tag"),"1");await user.click(screen.getByLabelText("Com geolocalização"));await user.click(screen.getByRole("button",{name:"Buscar na biblioteca"}));
  await waitFor(()=>expect(globalApi.library).toHaveBeenLastCalledWith(0,expect.objectContaining({text:"Campinas",tagId:1,hasGps:true}),undefined));
  expect(within(screen.getByLabelText("Categoria ou tag")).getByRole("option",{name:"Animais → Pássaros"})).toBeInTheDocument();
@@ -63,7 +72,8 @@ it("aplica a região do mapa, salva a coleção e permite limpar o filtro",async
  vi.spyOn(globalApi,"libraryGeography").mockResolvedValue({located:1,unlocated:0,clusters:[{latitude:-23.5,longitude:-46.5,captures:1,label:"Campinas",bounds}],periods:[]});
  const user=userEvent.setup();mount();
  await user.click(await screen.findByRole("button",{name:/photo.jpg.*2 versão/}));
- await user.click(screen.getByRole("button",{name:"Explorar lugares e períodos"}));
+ await user.click(screen.getByRole("button",{name:"Voltar às fotos"}));
+ await user.click(screen.getByRole("button",{name:"Lugares do acervo"}));
  await user.click(await within(await screen.findByRole("group",{name:"Regiões no mapa"})).findByRole("button",{name:/Campinas/}));
  await user.click(await screen.findByRole("button",{name:"Ver capturas desta região"}));
  await waitFor(()=>expect(globalApi.library).toHaveBeenLastCalledWith(0,expect.objectContaining({bounds,hasGps:true}),undefined));

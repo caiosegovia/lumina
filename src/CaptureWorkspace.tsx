@@ -14,7 +14,7 @@ function ContentPicker({ close, choose }: { close: () => void; choose: (content:
   return <ModalFrame label="Escolher arquivo para comparar" onClose={close} className="global-app review-backdrop"><section className="review-comparator"><header className="global-title"><div><h1>Escolher arquivo para comparar</h1><p>Todas as fontes analisadas. A referência permanece aberta.</p></div><button onClick={close}>Cancelar escolha</button></header>{error && <p role="alert">{error}</p>}{page.items.map(item => <button key={item.id} className="global-content" onClick={() => choose(item)}><ContentThumbnail content={item} /><span className="global-content-name"><strong>{item.filename}</strong><small>{formatBytes(item.bytes)} · {item.copies} local(is)</small></span><span>Comparar</span></button>)}<div className="global-pagination"><button disabled={cursors.length === 1} onClick={() => setCursors(v => v.slice(0, -1))}>Arquivos anteriores</button><button disabled={page.next == null} onClick={() => setCursors(v => [...v, page.next!])}>Mais arquivos</button></div></section></ModalFrame>;
 }
 
-export default function CaptureWorkspace({ sourceId, revision, onChanged }: { sourceId?: string; revision: string; onChanged: () => void }) {
+export default function CaptureWorkspace({ sourceId, revision, onChanged, initialContent }: { sourceId?: string; revision: string; onChanged: () => void; initialContent?: GlobalContent }) {
   const [page, setPage] = useState<CatalogPage<CaptureSummary>>({ items: [] });
   const [suggestions, setSuggestions] = useState(false);
   const [lane, setLane] = useState("all"), [cursors, setCursors] = useState([0]);
@@ -28,6 +28,7 @@ export default function CaptureWorkspace({ sourceId, revision, onChanged }: { so
   const [batch, setBatch] = useState<{ preview: BatchPreview; decision: Preservation; ids: number[] }>();
   const [burstConfirm, setBurstConfirm] = useState<{ preview: BatchPreview; ids: number[]; anchor: number }>();
   useEffect(() => { setCursors([0]); setSelected(new Set()); setAnchor(undefined); setCapture(undefined); setVersion(undefined); setTarget(undefined); setBatch(undefined); setBurstConfirm(undefined); }, [sourceId]);
+  useEffect(()=>{if(initialContent){setAnchor(initialContent.id);setVersion(initialContent);setCapture(undefined);setTarget(undefined);setMemberCursors([0]);setBurstCursors([0]);}},[initialContent]);
   useEffect(() => {
     let live = true; setLoading(true);
     globalApi.captures(sourceId, cursors.at(-1)!, lane).then(next => { if (live) setPage(next); }).catch(e => { if (live) setError(String(e)); }).finally(() => { if (live) setLoading(false); });

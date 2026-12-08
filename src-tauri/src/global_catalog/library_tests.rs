@@ -46,6 +46,126 @@ fn browse(w: &Workspace, filter: Filter) -> Vec<super::super::library_view::Libr
     .unwrap()
     .items
 }
+
+#[test]
+fn known_library_shows_pending_media_without_copy_or_preservation() {
+    let f = Fixture::new();
+    let (source, _) = f.source(
+        "unreviewed",
+        &[("new.jpg", b"new media"), ("other.jpg", b"other media")],
+    );
+    f.scan(&source);
+    let request = || LibraryRequest {
+        after: 0,
+        filter: Filter::default(),
+        album_id: None,
+    };
+    assert!(f.workspace.library(request()).unwrap().items.is_empty());
+    let all = f.workspace.known_library(request(), "all").unwrap().items;
+    assert_eq!(all.len(), 2);
+    assert!(all
+        .iter()
+        .all(|i| i.archived_versions == 0 && i.pending_versions == 1));
+    assert_eq!(
+        f.workspace
+            .known_library(request(), "sourceonly")
+            .unwrap()
+            .items
+            .len(),
+        2
+    );
+    assert_eq!(
+        f.workspace
+            .known_library(request(), "review")
+            .unwrap()
+            .items
+            .len(),
+        2
+    );
+    assert!(f
+        .workspace
+        .known_library(request(), "archived")
+        .unwrap()
+        .items
+        .is_empty());
+    let detail = f.workspace.known_library_detail(all[0].capture_id).unwrap();
+    assert_eq!(detail.versions.len(), 1);
+    assert!(f.workspace.library_detail(all[0].capture_id).is_err());
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM archive_files"), 0);
+    assert_eq!(
+        f.scalar("SELECT COUNT(*) FROM preservation WHERE value='preserve'"),
+        0
+    );
+    let filtered = f
+        .workspace
+        .known_library(
+            LibraryRequest {
+                after: 0,
+                filter: Filter {
+                    text: "new.jpg".into(),
+                    source_id: Some(source),
+                    ..Default::default()
+                },
+                album_id: None,
+            },
+            "all",
+        )
+        .unwrap();
+    assert_eq!(filtered.items.len(), 1);
+    assert!(f.workspace.known_library(request(), "invalid").is_err());
+}
+
+#[test]
+fn known_library_copy_state_does_not_hide_uncopied_versions_or_rewrite_legacy_contract() {
+    let f = Fixture::new();
+    let (_, originals) = prepare(&f);
+    let (source, _) = f.source("new-source", &[("third.jpg", b"third uncopied")]);
+    f.scan(&source);
+    let third = f.workspace.contents(Some(&source), 0, false).unwrap().items[0].id;
+    relate(&f.workspace, originals[0].id, third, "linked");
+    let request = || LibraryRequest {
+        after: 0,
+        filter: Filter::default(),
+        album_id: None,
+    };
+    let all = f.workspace.known_library(request(), "all").unwrap().items;
+    assert_eq!(all.len(), 2);
+    let mixed = all.iter().find(|i| i.versions == 2).unwrap();
+    assert_eq!(mixed.archived_versions, 1);
+    assert_eq!(
+        f.workspace
+            .known_library_detail(mixed.capture_id)
+            .unwrap()
+            .versions
+            .len(),
+        2
+    );
+    assert_eq!(
+        f.workspace
+            .library_detail(mixed.capture_id)
+            .unwrap()
+            .versions
+            .len(),
+        1
+    );
+    assert_eq!(
+        f.workspace
+            .known_library(request(), "archived")
+            .unwrap()
+            .items
+            .len(),
+        2
+    );
+    assert_eq!(
+        f.workspace
+            .known_library(request(), "review")
+            .unwrap()
+            .items
+            .len(),
+        1
+    );
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM archive_files"), 2);
+}
 fn edit(
     w: &Workspace,
     captures: Vec<i64>,

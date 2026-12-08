@@ -2563,6 +2563,8 @@ pub fn run() {
             global_catalog::library_view::global_library_options,
             global_catalog::geography::global_library_geography,
             global_catalog::library_view::list_global_library,
+            global_catalog::library_view::list_known_library,
+            global_catalog::library_view::known_library_detail,
             global_catalog::library_view::global_library_detail,
             global_catalog::library_view::save_global_tag,
             global_catalog::library_view::save_global_album,

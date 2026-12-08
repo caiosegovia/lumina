@@ -1,16 +1,16 @@
 # Lumina
 
-**07/12/2026 — revisão de UX em andamento.** A experiência da beta.2 foi rejeitada pelo usuário; a homologação pessoal está suspensa. [Diagnóstico comparativo, regressões e proposta de recuperação](docs/reviews/2026-12-07-ux/README.md). Os resultados técnicos anteriores não constituem aceite de experiência.
+**07/12/2026 — beta.3 para testar a recuperação de UX.** Navegação fixa, fotos disponíveis antes da cópia, busca preservada entre telas, escolhas e cópia com aprovações separadas e temas neutros. [Mudanças e instalador](RELEASE-0.30-BETA.3.md) · [roteiro de testes](VALIDATION-0.30-BETA.3.md). O aceite pessoal da experiência continua pendente. [Diagnóstico da beta.2 e comparação com o produto anterior](docs/reviews/2026-12-07-ux/README.md).
 
-Roteiro de homologação: [testes da beta.2, com passos e resultados esperados](docs/ROTEIRO-TESTES-0.30-BETA.2.md), preparado em 07/12/2026 para o commit `6d6333c`.
+Roteiro anterior, mantido como histórico: [testes da beta.2](docs/ROTEIRO-TESTES-0.30-BETA.2.md), preparado para o commit `6d6333c`.
 
 Estado local: [catálogo global, revisão, acervo, Biblioteca, proteção e continuidades, incluindo o pacote de 04/12/2026](docs/research/2026-11-22-capturas-acervo.md). O [plano consolidado](docs/research/2026-11-19-plano-consolidado.md) define o escopo. A Biblioteca oferece exploração local por lugar e período, coleções geográficas e tags/álbuns específicos por versão, com herança da captura e desfazer. O comparador apresenta sugestões de bursts com frações de segundo, confirmação manual e dispensa persistente. A comparação apresenta indícios de recorte/tratamento de fotos e amostragem temporal de imagem/áudio de vídeos. O catálogo tem backup periódico opcional, retenção de versões automáticas e envio retomável de pacotes ao Drive. A integração com uma conta Google real, a escala do acervo e o aceite final da experiência continuam pendentes.
 
 Entrega anterior de 07/11/2026: [fases 0 e 1 — o que mudou, validação e como conferir](docs/PHASE-0-1-DELIVERY.md). Contrato: [escopo e estados](docs/PHASE-0-1-CONTRACT.md).
 
-Versão de testes local: **0.30.0-beta.2** — [novidades e limites](RELEASE-0.30-BETA.2.md), [roteiro de testes e recuperação](VALIDATION-0.30-BETA.2.md). Escopo/estado: [produto 0.30](PRODUCT-STATUS-0.30.md); review visual e roteiro: [frontend 0.30](FRONTEND-REVIEW-0.30.md); [entregas históricas da 0.29.1](RELEASE-0.29.1-BETA.md) e [aceite homologado](VALIDATION-0.29.1-BETA.md). A [arquitetura da busca](ARCHITECTURE-0.29.md) permanece vigente.
+Versão de testes: **0.30.0-beta.3** — [novidades e limites](RELEASE-0.30-BETA.3.md), [roteiro de testes](VALIDATION-0.30-BETA.3.md). Escopo/estado: [produto 0.30](PRODUCT-STATUS-0.30.md); [entrega anterior da beta.2](RELEASE-0.30-BETA.2.md); [entregas históricas da 0.29.1](RELEASE-0.29.1-BETA.md) e [aceite homologado](VALIDATION-0.29.1-BETA.md). A [arquitetura da busca](ARCHITECTURE-0.29.md) permanece vigente.
 
-Pacote privado de testes: [ZIP para Windows x64](artifacts/releases/Lumina-0.30.0-beta.2-windows-x64.zip). Extraia tudo e abra `Iniciar-teste.cmd` para usar um perfil separado. A entrega reúne 520 testes aprovados, validação dos instaladores e uma amostra de 40 mídias reais; o aceite pessoal permanece pendente.
+Pacote de testes: [instaladores e ZIP para Windows x64 no GitHub](https://github.com/caiosegovia/lumina/releases/tag/v0.30.0-beta.3). No ZIP, extraia tudo e abra `Iniciar-teste.cmd` para usar um perfil separado. Os resultados desta candidata estão em `VALIDATION.json` no pacote; os números de versões anteriores não são atribuídos a esta entrega.
 
 Fontes vigentes: [escopo preservado](SCOPE-0.22.2.md), [contrato não funcional](NFR-0.22.2-RESILIENCE.md), [arquitetura-alvo](ARCHITECTURE-0.22.2.md), [auditoria arquitetural](ARCHITECTURE-AUDIT-0.22.2.md), [plano de remediação](REMEDIATION-0.22.2.md) e [matriz de rastreabilidade](TRACEABILITY-0.22.2.md).
 

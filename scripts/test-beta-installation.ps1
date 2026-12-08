@@ -1,6 +1,7 @@
 param(
-  [Parameter(Mandatory=$true)][ValidateSet('preflight','baseline','upgrade','uninstall-nsis','reinstall','install-msi','verify-msi','uninstall-msi','verify-profile')][string]$Phase,
-  [string]$ArtifactRoot = "artifacts\beta-0.30.0-beta.2"
+  [Parameter(Mandatory=$true)][ValidateSet('preflight','baseline','clean','upgrade','uninstall-nsis','reinstall','install-msi','verify-msi','uninstall-msi','verify-profile')][string]$Phase,
+  [string]$ArtifactRoot = "artifacts\beta-0.30.0-beta.2",
+  [ValidatePattern('^\d+\.\d+\.\d+-\d+$')][string]$PackageVersion = "0.30.0-2"
 )
 $ErrorActionPreference = "Stop"
 $workspace = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
@@ -55,7 +56,7 @@ function Installed-Evidence($directory,$kind,$code) {
 function Assert-MsiPayload($result) {
   $reference=Join-Path $artifact 'msi-reference'
   if (-not (Test-Path -LiteralPath $reference)) {
-    $file=Join-Path $workspace 'src-tauri\target\release\bundle\msi\Lumina_0.30.0-2_x64_en-US.msi'
+    $file=Join-Path $workspace "src-tauri\target\release\bundle\msi\Lumina_${PackageVersion}_x64_en-US.msi"
     Run-Installer "$env:SystemRoot\System32\msiexec.exe" @('/a',"`"$file`"",'/qn',"TARGETDIR=`"$reference`"") | Out-Null
   }
   $files=@(Get-ChildItem -LiteralPath $reference -Recurse -Filter lumina.exe)
@@ -74,7 +75,7 @@ if ($Phase -eq 'preflight') {
   $afterHashes=@($after | ForEach-Object { "$($_.path):$($_.sha256)" } | Sort-Object)
   if (($beforeHashes -join "`n") -ne ($afterHashes -join "`n")) { throw "O perfil padrao mudou durante a QA." }
   Save-Evidence 'default-profile-preserved' @{passed=$true;files=$after.Count}
-} elseif ($Phase -in @('baseline','upgrade','reinstall')) {
+} elseif ($Phase -in @('baseline','clean','upgrade','reinstall')) {
   Assert-NoForeignInstall
   if ($Phase -eq 'baseline') {
     if (@(Installed-Lumina).Count -gt 0) { throw "A baseline exige instalacao limpa." }
@@ -82,14 +83,14 @@ if ($Phase -eq 'preflight') {
     $expected='6898f7756ace243bd725f6e3443421ab92858f3b0de7c27a49b10295be44af11'
     if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) { throw "Hash da baseline difere do asset oficial." }
   } else {
-    $file=Join-Path $workspace 'src-tauri\target\release\bundle\nsis\Lumina_0.30.0-2_x64-setup.exe'
+    $file=Join-Path $workspace "src-tauri\target\release\bundle\nsis\Lumina_${PackageVersion}_x64-setup.exe"
     if ($Phase -eq 'upgrade' -and @(Installed-Lumina).Count -ne 1) { throw "A atualizacao exige a baseline de QA instalada." }
-    if ($Phase -eq 'reinstall' -and @(Installed-Lumina).Count -gt 0) { throw "Reinstalacao deve comecar sem registro de instalacao." }
+    if ($Phase -in @('clean','reinstall') -and @(Installed-Lumina).Count -gt 0) { throw "Instalacao limpa deve comecar sem registro de instalacao." }
   }
   $code=Run-Installer $file @('/S',"/D=$nsisRoot")
   $result=Installed-Evidence $nsisRoot $Phase $code
   if ($Phase -ne 'baseline') {
-    if ($result.productVersion -ne '0.30.0-2') { throw "A versao instalada difere da candidata." }
+    if ($result.productVersion -ne $PackageVersion) { throw "A versao instalada difere da candidata." }
     if ($Phase -eq 'reinstall') {
       $previous=Get-Content -LiteralPath (Join-Path $evidence 'upgrade.json') -Raw | ConvertFrom-Json
       if ($result.exeSha256 -ne $previous.exeSha256) { throw "A reinstalacao nao reproduziu o binario NSIS." }
@@ -106,7 +107,7 @@ if ($Phase -eq 'preflight') {
   Save-Evidence 'uninstall-nsis' @{passed=$true;exitCode=$code;executableRemoved=$true;registrationRemoved=$true}
 } elseif ($Phase -eq 'install-msi') {
   if (@(Installed-Lumina).Count -gt 0 -or (Get-Process lumina -ErrorAction SilentlyContinue)) { throw "MSI exige QA sem outro Lumina instalado/aberto." }
-  $file=Join-Path $workspace 'src-tauri\target\release\bundle\msi\Lumina_0.30.0-2_x64_en-US.msi'
+  $file=Join-Path $workspace "src-tauri\target\release\bundle\msi\Lumina_${PackageVersion}_x64_en-US.msi"
   $installer=New-Object -ComObject WindowsInstaller.Installer
   $database=$installer.OpenDatabase($file,0)
   $view=$database.OpenView("SELECT Value FROM Property WHERE Property='ProductCode'");$view.Execute();$record=$view.Fetch();$product=$record.StringData(1);$view.Close()

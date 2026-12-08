@@ -92,14 +92,15 @@ export default function App() {
   useEffect(() => {
     let live = true;
     setError("");
-    globalApi.status().then(next => {
-      if (live) { setCatalog(next); setEntry(next ? "global" : "legacy"); }
+    globalApi.status().then(async next => {
+      const existing = next ? null : await api.getLibrary();
+      if (live) { setCatalog(next); setEntry(next || !existing ? "global" : "legacy"); }
     }).catch(e => { if (live) setError(String(e)); });
     return () => { live = false; };
   }, [retry]);
   if (error) return <main className="global-app"><div role="alert"><h1>Não foi possível abrir o catálogo</h1><p>{error}</p><button onClick={() => setRetry(n => n + 1)}>Tentar novamente</button></div><CatalogRestoreWorkspace/></main>;
   if (!entry) return <div className="splash"><LoaderCircle className="spin" />Abrindo o Lumina…</div>;
-  if (entry === "global") return <GlobalSources initial={catalog} back={catalog ? undefined : () => setEntry("legacy")} />;
+  if (entry === "global") return <GlobalSources initial={catalog} back={() => setEntry("legacy")} />;
   return <LegacyApp onSources={() => setEntry("global")} />;
 }
 

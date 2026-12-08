@@ -13,6 +13,12 @@ pub(super) const PREFERRED_CONTENTS: &str = "SELECT g.id,(
  ORDER BY (m.content_id=candidate.preferred) DESC,m.content_id LIMIT 1
 ) AS content_id FROM capture_groups g";
 
+// Read model for the known library: no copy or preservation prerequisite.
+const KNOWN_CONTENTS: &str = "SELECT g.id,(
+ SELECT m.content_id FROM capture_members m JOIN capture_groups candidate ON candidate.id=m.capture_id
+ WHERE m.capture_id=g.id ORDER BY (m.content_id=candidate.preferred) DESC,m.content_id LIMIT 1
+) AS content_id FROM capture_groups g";
+
 pub(super) const SCHEMA:&str="
 ALTER TABLE contents ADD COLUMN original_name TEXT;
 UPDATE contents SET original_name=(SELECT filename FROM source_files WHERE content_id=contents.id ORDER BY id LIMIT 1);
@@ -239,6 +245,8 @@ pub struct LibraryItem {
     pub capture_id: i64,
     pub preferred: Content,
     pub versions: i64,
+    pub archived_versions: i64,
+    pub pending_versions: i64,
     pub favorite: bool,
     pub tags: Vec<i64>,
     pub burst: Option<String>,
@@ -286,15 +294,32 @@ fn validate_filter(filter: &Filter) -> Result<()> {
     }
     Ok(())
 }
-fn library_item(conn: &Connection, id: i64) -> Result<LibraryItem> {
+fn library_item(conn: &Connection, id: i64, known: bool) -> Result<LibraryItem> {
+    let preferred_contents = if known {
+        KNOWN_CONTENTS
+    } else {
+        PREFERRED_CONTENTS
+    };
     let preferred: i64 = conn
         .query_row(
-            &format!("SELECT content_id FROM ({PREFERRED_CONTENTS}) WHERE id=?1"),
+            &format!("SELECT content_id FROM ({preferred_contents}) WHERE id=?1"),
             [id],
             |r| r.get(0),
         )
         .map_err(err)?;
     let versions=conn.query_row("SELECT COUNT(*) FROM capture_members m JOIN archive_files a ON a.content_id=m.content_id JOIN preservation p ON p.content_id=m.content_id AND p.value='preserve' WHERE m.capture_id=?1",[id],|r|r.get(0)).map_err(err)?;
+    let versions = if known {
+        conn.query_row(
+            "SELECT COUNT(*) FROM capture_members WHERE capture_id=?1",
+            [id],
+            |r| r.get(0),
+        )
+        .map_err(err)?
+    } else {
+        versions
+    };
+    let archived_versions = conn.query_row("SELECT COUNT(*) FROM capture_members m WHERE m.capture_id=?1 AND EXISTS(SELECT 1 FROM archive_files a WHERE a.content_id=m.content_id)", [id], |r|r.get(0)).map_err(err)?;
+    let pending_versions = conn.query_row("SELECT COUNT(*) FROM capture_members m LEFT JOIN preservation p ON p.content_id=m.content_id WHERE m.capture_id=?1 AND COALESCE(p.value,'pending')='pending'", [id], |r|r.get(0)).map_err(err)?;
     let (captured,camera,latitude,longitude)=conn.query_row("SELECT s.captured,COALESCE(d.display_name,s.model),s.latitude,s.longitude FROM content_search s LEFT JOIN device_aliases d ON d.raw_model=s.model WHERE s.content_id=?1",[preferred],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).map_err(err)?;
     let organization = organization(conn, id)?;
     let burst = conn
@@ -309,6 +334,8 @@ fn library_item(conn: &Connection, id: i64) -> Result<LibraryItem> {
         capture_id: id,
         preferred: content(conn, preferred)?,
         versions,
+        archived_versions,
+        pending_versions,
         favorite: organization.favorite,
         tags: organization.tags,
         burst,
@@ -378,6 +405,19 @@ impl Workspace {
         })
     }
     pub fn library(&self, request: LibraryRequest) -> Result<Page<LibraryItem>> {
+        self.library_query(request, None)
+    }
+    pub fn known_library(&self, request: LibraryRequest, scope: &str) -> Result<Page<LibraryItem>> {
+        if !["all", "archived", "sourceonly", "review"].contains(&scope) {
+            return Err("Filtro de biblioteca inválido.".into());
+        }
+        self.library_query(request, Some(scope))
+    }
+    fn library_query(
+        &self,
+        request: LibraryRequest,
+        scope: Option<&str>,
+    ) -> Result<Page<LibraryItem>> {
         let mut conn = self.open()?;
         let tx = conn.transaction().map_err(err)?;
         let mut filter = request.filter;
@@ -410,8 +450,31 @@ impl Workspace {
         );
         let tag_match = super::version_organization::TAG_MATCH;
         let album_match = super::version_organization::ALBUM_MATCH;
+        let known = scope.is_some();
+        let preferred_contents = if known {
+            KNOWN_CONTENTS
+        } else {
+            PREFERRED_CONTENTS
+        };
+        let archive_join = if known {
+            ""
+        } else {
+            "JOIN archive_files a ON a.content_id=m.content_id JOIN preservation p ON p.content_id=m.content_id AND p.value='preserve'"
+        };
+        let source_join = if known {
+            ""
+        } else {
+            "JOIN archive_files sa ON sa.content_id=scoped.content_id JOIN preservation sp ON sp.content_id=scoped.content_id AND sp.value='preserve'"
+        };
+        // Scope applies to the capture; media state is never inferred from a cached thumbnail.
+        let scope_sql = match scope {
+            Some("archived") => "AND EXISTS(SELECT 1 FROM capture_members sm JOIN archive_files af ON af.content_id=sm.content_id WHERE sm.capture_id=g.id)",
+            Some("sourceonly") => "AND NOT EXISTS(SELECT 1 FROM capture_members sm JOIN archive_files af ON af.content_id=sm.content_id WHERE sm.capture_id=g.id)",
+            Some("review") => "AND EXISTS(SELECT 1 FROM capture_members sm LEFT JOIN preservation sp ON sp.content_id=sm.content_id WHERE sm.capture_id=g.id AND COALESCE(sp.value,'pending')='pending')",
+            _ => "",
+        };
         let ids = {
-            let mut stmt=tx.prepare(&format!("WITH RECURSIVE preferred AS({PREFERRED_CONTENTS}), subtree(id) AS(SELECT id FROM library_tags WHERE id=?4 UNION ALL SELECT t.id FROM library_tags t JOIN subtree s ON t.parent_id=s.id) SELECT g.id FROM capture_groups g WHERE g.id>?1 AND (?5=0 OR EXISTS(SELECT 1 FROM library_favorites f WHERE f.capture_id=g.id)) AND EXISTS(SELECT 1 FROM capture_members m JOIN archive_files a ON a.content_id=m.content_id JOIN preservation p ON p.content_id=m.content_id AND p.value='preserve' JOIN content_search s ON s.content_id=m.content_id LEFT JOIN device_aliases d ON d.raw_model=s.model WHERE m.capture_id=g.id AND {tag_match} AND {album_match} AND (?2 IS NULL OR substr(s.captured,1,10)>=?2) AND (?3 IS NULL OR substr(s.captured,1,10)<=?3) AND (?7=0 OR (s.latitude IS NOT NULL AND s.longitude IS NOT NULL)) AND (?8 IS NULL OR s.model=?8) AND (?9 IS NULL OR EXISTS(SELECT 1 FROM capture_members scoped JOIN archive_files sa ON sa.content_id=scoped.content_id JOIN preservation sp ON sp.content_id=scoped.content_id AND sp.value='preserve' JOIN source_files f ON f.content_id=scoped.content_id WHERE scoped.capture_id=g.id AND f.source_id=?9)) AND (?10='' OR (?11 IS NOT NULL AND (s.content_id IN(SELECT rowid FROM content_fts WHERE content_fts MATCH ?11) OR s.content_id IN(SELECT f.content_id FROM source_files f JOIN source_fts ON source_fts.rowid=f.id WHERE source_fts MATCH ?11))) OR (?11 IS NULL AND (s.search_text LIKE ?12 ESCAPE char(92) OR EXISTS(SELECT 1 FROM source_files f WHERE f.content_id=s.content_id AND (f.filename LIKE ?12 ESCAPE char(92) OR f.relative_path LIKE ?12 ESCAPE char(92))))) OR d.display_name LIKE ?12 ESCAPE char(92)) AND (?13 IS NULL OR (m.content_id=(SELECT content_id FROM preferred WHERE id=g.id) AND s.latitude BETWEEN ?13 AND ?14 AND s.longitude BETWEEN ?15 AND ?16))) ORDER BY g.id LIMIT 51")).map_err(err)?;
+            let mut stmt=tx.prepare(&format!("WITH RECURSIVE preferred AS({preferred_contents}), subtree(id) AS(SELECT id FROM library_tags WHERE id=?4 UNION ALL SELECT t.id FROM library_tags t JOIN subtree s ON t.parent_id=s.id) SELECT g.id FROM capture_groups g WHERE g.id>?1 {scope_sql} AND (?5=0 OR EXISTS(SELECT 1 FROM library_favorites f WHERE f.capture_id=g.id)) AND EXISTS(SELECT 1 FROM capture_members m {archive_join} JOIN content_search s ON s.content_id=m.content_id LEFT JOIN device_aliases d ON d.raw_model=s.model WHERE m.capture_id=g.id AND {tag_match} AND {album_match} AND (?2 IS NULL OR substr(s.captured,1,10)>=?2) AND (?3 IS NULL OR substr(s.captured,1,10)<=?3) AND (?7=0 OR (s.latitude IS NOT NULL AND s.longitude IS NOT NULL)) AND (?8 IS NULL OR s.model=?8) AND (?9 IS NULL OR EXISTS(SELECT 1 FROM capture_members scoped {source_join} JOIN source_files f ON f.content_id=scoped.content_id WHERE scoped.capture_id=g.id AND f.source_id=?9)) AND (?10='' OR (?11 IS NOT NULL AND (s.content_id IN(SELECT rowid FROM content_fts WHERE content_fts MATCH ?11) OR s.content_id IN(SELECT f.content_id FROM source_files f JOIN source_fts ON source_fts.rowid=f.id WHERE source_fts MATCH ?11))) OR (?11 IS NULL AND (s.search_text LIKE ?12 ESCAPE char(92) OR EXISTS(SELECT 1 FROM source_files f WHERE f.content_id=s.content_id AND (f.filename LIKE ?12 ESCAPE char(92) OR f.relative_path LIKE ?12 ESCAPE char(92))))) OR d.display_name LIKE ?12 ESCAPE char(92)) AND (?13 IS NULL OR (m.content_id=(SELECT content_id FROM preferred WHERE id=g.id) AND s.latitude BETWEEN ?13 AND ?14 AND s.longitude BETWEEN ?15 AND ?16))) ORDER BY g.id LIMIT 51")).map_err(err)?;
             let rows = stmt
                 .query_map(
                     params![
@@ -443,16 +506,27 @@ impl Workspace {
         let items = ids
             .into_iter()
             .take(50)
-            .map(|id| library_item(&tx, id))
+            .map(|id| library_item(&tx, id, known))
             .collect::<Result<Vec<_>>>()?;
         Ok(Page { items, next })
     }
     pub fn library_detail(&self, id: i64) -> Result<LibraryDetail> {
+        self.library_detail_query(id, false)
+    }
+    pub fn known_library_detail(&self, id: i64) -> Result<LibraryDetail> {
+        self.library_detail_query(id, true)
+    }
+    fn library_detail_query(&self, id: i64, known: bool) -> Result<LibraryDetail> {
         let mut conn = self.open()?;
         let tx = conn.transaction().map_err(err)?;
-        let item = library_item(&tx, id)?;
+        let item = library_item(&tx, id, known)?;
         let ids = {
-            let mut stmt=tx.prepare("SELECT m.content_id FROM capture_members m JOIN archive_files a ON a.content_id=m.content_id JOIN preservation p ON p.content_id=m.content_id AND p.value='preserve' WHERE m.capture_id=?1 ORDER BY m.content_id LIMIT 500").map_err(err)?;
+            let joins = if known {
+                ""
+            } else {
+                "JOIN archive_files a ON a.content_id=m.content_id JOIN preservation p ON p.content_id=m.content_id AND p.value='preserve'"
+            };
+            let mut stmt=tx.prepare(&format!("SELECT m.content_id FROM capture_members m {joins} WHERE m.capture_id=?1 ORDER BY m.content_id LIMIT 500")).map_err(err)?;
             let rows = stmt
                 .query_map([id], |r| r.get::<_, i64>(0))
                 .map_err(err)?
@@ -687,4 +761,22 @@ pub async fn set_global_device_alias(
 pub async fn edit_global_library(change: Edit, state: tauri::State<'_, Shared>) -> Result<i64> {
     let w = state.inner().clone();
     blocking(move || w.edit_library(change)).await
+}
+
+#[tauri::command]
+pub async fn list_known_library(
+    request: LibraryRequest,
+    scope: String,
+    state: tauri::State<'_, Shared>,
+) -> Result<Page<LibraryItem>> {
+    let w = state.inner().clone();
+    blocking(move || w.known_library(request, &scope)).await
+}
+#[tauri::command]
+pub async fn known_library_detail(
+    capture_id: i64,
+    state: tauri::State<'_, Shared>,
+) -> Result<LibraryDetail> {
+    let w = state.inner().clone();
+    blocking(move || w.known_library_detail(capture_id)).await
 }

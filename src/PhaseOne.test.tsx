@@ -69,7 +69,7 @@ describe("recuperação e acessibilidade da fase 1",()=>{
     vi.mocked(api.getLibrary).mockRejectedValueOnce(new Error("Unidade indisponível"));
     vi.spyOn(api,"dashboard").mockResolvedValue(dashboard);
     render(<App/>);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível abrir a biblioteca");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível abrir o catálogo");
     await user.click(screen.getByRole("button",{name:"Tentar novamente"}));
     expect(await screen.findByText(/0 memórias/)).toBeInTheDocument();
   });

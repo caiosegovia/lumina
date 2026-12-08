@@ -43,7 +43,7 @@ export interface LibraryOptions { revision: number; tags: LibraryTag[]; albums: 
 export interface GeoBounds {south:number; north:number; west:number; east:number}
 export interface LibraryGeography {located:number; unlocated:number; clusters:Array<{latitude:number;longitude:number;captures:number;label:string;bounds:GeoBounds}>; periods:Array<{month:string;captures:number;places?:string}>}
 export interface LibraryFilter { text: string; from?: string; through?: string; tagId?: number; favorites: boolean; hasGps: boolean; camera?: string; sourceId?: string; bounds?:GeoBounds }
-export interface GlobalLibraryItem { captureId: number; preferred: GlobalContent; versions: number; favorite: boolean; tags: number[]; burst?: string; captured?: string; camera?: string; latitude?: number; longitude?: number }
+export interface GlobalLibraryItem { archivedVersions?: number; pendingVersions?: number; captureId: number; preferred: GlobalContent; versions: number; favorite: boolean; tags: number[]; burst?: string; captured?: string; camera?: string; latitude?: number; longitude?: number }
 export interface GlobalLibraryDetail { revision: number; canUndo: boolean; item: GlobalLibraryItem; versions: GlobalContent[]; albums: string[] }
 export interface VersionAssociation<T> {id:T;inherited:boolean;exception?:boolean;effective:boolean}
 export interface VersionOrganizationState {revision:number;contentId:number;captureId:number;tags:VersionAssociation<number>[];albums:VersionAssociation<string>[]}
@@ -164,6 +164,8 @@ export const globalApi = {
   libraryOptions: () => desktop<LibraryOptions>("global_library_options"),
   libraryGeography: (bounds:GeoBounds,sourceId?:string)=>desktop<LibraryGeography>("global_library_geography",{bounds,sourceId:sourceId??null}),
   library: (after: number, filter: LibraryFilter, albumId?: string) => desktop<CatalogPage<GlobalLibraryItem>>("list_global_library", { request: { after, filter, albumId: albumId ?? null } }),
+  knownLibrary: (after: number, filter: LibraryFilter, albumId?: string, scope = "all") => desktop<CatalogPage<GlobalLibraryItem>>("list_known_library", { request: { after, filter, albumId: albumId ?? null }, scope }),
+  knownLibraryDetail: (captureId: number) => desktop<GlobalLibraryDetail>("known_library_detail", { captureId }),
   libraryDetail: (captureId: number) => desktop<GlobalLibraryDetail>("global_library_detail", { captureId }),
   saveTag: (name: string, parentId?: number, id?: number) => desktop<number>("save_global_tag", { name, parentId: parentId ?? null, id: id ?? null }),
   saveAlbum: (name: string, rules?: LibraryFilter) => desktop<string>("save_global_album", { name, rules: rules ?? null }),

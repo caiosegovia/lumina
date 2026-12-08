@@ -7,6 +7,7 @@ import "./styles.css";
 import "./design-system.css";
 import "./viewer.css";
 import "./frontend-review.css";
+import "./workspace.css";
 
 const savedTheme = localStorage.getItem("lumina-theme");
 const initialTheme = savedTheme === "light" || savedTheme === "dark"

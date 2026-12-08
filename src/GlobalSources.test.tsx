@@ -12,6 +12,9 @@ const roots: GlobalSource[] = [{ id: "card", name: "Cartão real", path: "D:\\DC
 const content = { id: 1, filename: "original.jpg", sha256: "a".repeat(64), bytes: 1200, copies: 2 };
 
 beforeEach(() => {
+  vi.spyOn(globalApi,"libraryOptions").mockResolvedValue({revision:0,tags:[],albums:[],devices:[]});
+  vi.spyOn(globalApi,"knownLibrary").mockResolvedValue({items:[]});
+  vi.spyOn(globalApi,"curationQueue").mockResolvedValue({revision:0,items:[],scanned:0});
   vi.spyOn(globalApi,"taskNotices").mockResolvedValue({unread:0,page:{items:[]}});
   localStorage.clear();
   localStorage.setItem("lumina-global-view", "inventory");
@@ -29,7 +32,25 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); localStorage.clear(); });
 
+const inventory=async(user:ReturnType<typeof userEvent.setup>)=>{
+ await user.click(screen.getByText("Detalhes da fonte",{selector:"summary"}));
+ await user.click(screen.getByRole("button",{name:"Arquivos e locais"}));
+};
 describe("catálogo global no aplicativo", () => {
+  it("mantém busca e seleção da Biblioteca ao visitar Fontes e voltar",async()=>{
+    localStorage.setItem("lumina-global-view","library");
+    vi.mocked(globalApi.knownLibrary).mockResolvedValue({items:[{captureId:1,preferred:content,versions:1,archivedVersions:0,pendingVersions:1,favorite:false,tags:[]}]});
+    const user=userEvent.setup();render(<GlobalSources initial={status}/>);
+    await screen.findByRole("checkbox",{name:"Selecionar na biblioteca original.jpg"});
+    await user.type(screen.getByLabelText("Nome, equipamento ou local"),"original");
+    await user.click(screen.getByRole("button",{name:"Buscar na biblioteca"}));
+    await user.click(screen.getByRole("checkbox",{name:"Selecionar na biblioteca original.jpg"}));
+    const nav=within(screen.getByRole("navigation",{name:"Navegação principal"}));
+    await user.click(nav.getByRole("button",{name:"Fontes"}));
+    await user.click(nav.getByRole("button",{name:"Biblioteca"}));
+    expect(screen.getByLabelText("Nome, equipamento ou local")).toHaveValue("original");
+    expect(screen.getByRole("checkbox",{name:"Selecionar na biblioteca original.jpg"})).toBeChecked();
+  });
   it("recarrega a fonte já selecionada sem esvaziar o inventário nem iniciar análise", async () => {
     localStorage.setItem("lumina-global-source", "card");
     const start=vi.spyOn(globalApi,"start").mockResolvedValue("unused");
@@ -37,6 +58,7 @@ describe("catálogo global no aplicativo", () => {
     await screen.findByRole("button",{name:/original.jpg.*2 cópias idênticas/});
     const calls=vi.mocked(globalApi.contents).mock.calls.length;
     await user.click(screen.getByRole("button",{name:/Cartão real.*Análise concluída/}));
+    await inventory(user);
     expect(await screen.findByRole("button",{name:/original.jpg.*2 cópias idênticas/})).toBeInTheDocument();
     expect(vi.mocked(globalApi.contents).mock.calls.length).toBeGreaterThan(calls);
     expect(start).not.toHaveBeenCalled();
@@ -45,6 +67,7 @@ describe("catálogo global no aplicativo", () => {
     const user=userEvent.setup();
     render(<GlobalSources initial={status}/>);
     await user.click(await screen.findByRole("button",{name:/Cartão real/}));
+    await inventory(user);
     await user.click(await screen.findByRole("button",{name:/original.jpg.*2 cópias idênticas/}));
     await user.click(screen.getByRole("button",{name:"Escolher outro arquivo para comparar"}));
     await waitFor(()=>expect(globalApi.contents).toHaveBeenLastCalledWith(undefined,0,false));
@@ -54,28 +77,27 @@ describe("catálogo global no aplicativo", () => {
   it("abre o catálogo local sem consultar ou configurar uma biblioteca antiga", async () => {
     const legacy = vi.spyOn(api, "getLibrary");
     render(<App />);
-    expect(await screen.findByText("Organize suas fontes")).toBeInTheDocument();
+    expect(await screen.findByRole("navigation",{name:"Navegação principal"})).toBeInTheDocument();
+    expect(screen.getByRole("button",{name:"Biblioteca anterior"})).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: /Cartão real/ })).toBeInTheDocument();
     expect(legacy).not.toHaveBeenCalled();
     expect(screen.queryByLabelText("Pasta-mestre")).not.toBeInTheDocument();
   });
 
-  it("cria o catálogo sem exigir destino e cadastra uma fonte sem iniciar análise", async () => {
+  it("cria o catálogo e analisa a pasta após confirmação sem exigir destino", async () => {
     const user = userEvent.setup();
     vi.spyOn(globalApi, "create").mockResolvedValue(status);
     const register = vi.spyOn(globalApi, "register").mockResolvedValue("disk");
     const start = vi.spyOn(globalApi, "start").mockResolvedValue("run-new");
     render(<GlobalSources initial={null} />);
-    await user.click(screen.getByRole("button", { name: "Criar catálogo local" }));
-    await user.click(await screen.findByRole("button", { name: "Cadastrar fonte" }));
+    await user.click(screen.getByRole("button", { name: "Adicionar fotos e vídeos" }));
     await user.type(screen.getByLabelText("Nome da fonte"), "HD real");
     await user.type(screen.getByLabelText("Pasta a analisar"), "E:\\Fotos");
-    await user.click(screen.getByRole("button", { name: "Cadastrar pasta" }));
-    await waitFor(() => expect(register).toHaveBeenCalledWith("E:\\Fotos", "HD real"));
-    const update = await screen.findByRole("button", { name: "Atualizar análise" });
     expect(start).not.toHaveBeenCalled();
-    await user.click(update);
-    expect(start).toHaveBeenCalledWith("disk");
+    await user.click(screen.getByRole("button", { name: "Analisar pasta" }));
+    await waitFor(() => expect(register).toHaveBeenCalledWith("E:\\Fotos", "HD real"));
+    await waitFor(()=>expect(start).toHaveBeenCalledWith("disk"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("mostra um conteúdo por grupo e permite conferir todos os locais sem executar cópias", async () => {
@@ -83,6 +105,7 @@ describe("catálogo global no aplicativo", () => {
     const copy = vi.spyOn(api, "startAnalysis");
     render(<GlobalSources initial={status} />);
     await user.click(await screen.findByRole("button", { name: /Cartão real/ }));
+    await inventory(user);
     await user.click(screen.getByLabelText("Mostrar apenas conteúdos com cópias idênticas"));
     await waitFor(() => expect(globalApi.contents).toHaveBeenLastCalledWith("card", 0, true));
     await user.click(await screen.findByRole("button", { name: /original.jpg.*2 cópias idênticas/ }));
@@ -107,8 +130,9 @@ describe("catálogo global no aplicativo", () => {
     expect(await screen.findByRole("button", { name: /outra.jpg/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /original.jpg/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /HD real.*Ainda não analisada/ }));
+    await inventory(user);
     expect(screen.getByText(/Selecione um conteúdo/)).toBeInTheDocument();
-    expect(screen.getByText("Página 1")).toBeInTheDocument();
+    expect(within(screen.getByRole("region",{name:"Conteúdos da fonte"})).getByText("Página 1")).toBeVisible();
   });
 
   it("mantém falhas visíveis, sem transformar erro de consulta em resultados fictícios", async () => {
